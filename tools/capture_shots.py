@@ -12,10 +12,12 @@
 
 说明：
 - 不会碰你本机的 data/ 与 settings.json：脚本在临时目录里跑一个独立实例（含演示批次与占位图）。
-- setup wizard 截图不在自动化范围内（它只在全新 localStorage 下出现），保留旧图。
-- 需要 Edge/Chrome（Windows 自带 Edge 即可）；缩略图需要 ffmpeg，没有则只更新 png 并给出提示。
+- 向导（wizard）是盖在创作页上的首启弹层：每次都用全新的浏览器配置目录，所以它自然会出现。
+- 需要 Edge/Chrome（Windows 自带 Edge 即可；Edge 卸载后残留的 EdgeCore 也能用）；缩略图需要 ffmpeg，没有则只更新 png 并给出提示。
 """
 import argparse
+import glob
+import io
 import json
 import os
 import shutil
@@ -25,8 +27,12 @@ import tempfile
 import time
 import urllib.request
 
-VIEWS = ["create", "templates", "pipeline", "launcher", "models",
+VIEWS = ["wizard", "create", "templates", "pipeline", "launcher", "models",
          "obsidian", "agent", "help", "settings", "about"]
+DEFAULT_SIZE = (1600, 1000)
+# 页面特例：向导只在没有 nowizard 参数的全新 localStorage 下出现，背景页用创作页；
+# 弹层本身只有 560px 宽，窗口再大缩略图里的字就看不清了，所以画幅比其它页小一档
+SPECIAL = {"wizard": {"hash": "create", "nowizard": False, "size": (1280, 830)}}
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8793
 
@@ -59,6 +65,7 @@ def find_browser(explicit=None):
     cands += [
         r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
         r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        *sorted(glob.glob(r"C:\Program Files (x86)\Microsoft\EdgeCore\*\msedge.exe"), reverse=True),
         r"C:\Program Files\Google\Chrome\Application\chrome.exe",
         r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -142,13 +149,24 @@ def wait_up(url, timeout=40):
     return False
 
 
-def capture(browser, tmp, view, png_path, budget=5000):
+def capture(browser, tmp, view, png_path):
+    sp = SPECIAL.get(view, {})
+    w, h = sp.get("size", DEFAULT_SIZE)
+    nowizard = "" if sp.get("nowizard") is False else "&nowizard=1"
     profile = os.path.join(tmp, "profile-" + view)
     cmd = [browser, "--headless=new", "--disable-gpu", "--hide-scrollbars",
-           "--force-device-scale-factor=1", "--window-size=1600,1000",
-           f"--user-data-dir={profile}", f"--virtual-time-budget=12000", "--run-all-compositor-stages-before-draw",
-           f"--screenshot={png_path}", f"http://127.0.0.1:{PORT}/?nosse=1&nowizard=1&noffline=1#{view}"]
-    r = subprocess.run(cmd, capture_output=True, timeout=120)
+           "--force-device-scale-factor=1", f"--window-size={w},{h}",
+           # 虚拟时间会停在未完成的请求上：浏览器自己的后台请求（同步/组件更新）一慢，截图就跟着卡
+           "--no-first-run", "--disable-sync", "--disable-background-networking",
+           "--disable-component-update", "--no-proxy-server",
+           f"--user-data-dir={profile}", "--virtual-time-budget=12000", "--run-all-compositor-stages-before-draw",
+           f"--screenshot={png_path}",
+           f"http://127.0.0.1:{PORT}/?nosse=1{nowizard}&noffline=1#{sp.get('hash', view)}"]
+    # 页面在虚拟时间里发的请求（离线探测、nvidia-smi）都是真实耗时：一张图常见 20-30 秒，机器忙时要一两分钟
+    try:
+        subprocess.run(cmd, capture_output=True, timeout=300)
+    except subprocess.TimeoutExpired:
+        return False
     return os.path.isfile(png_path) and os.path.getsize(png_path) > 2000
 
 
