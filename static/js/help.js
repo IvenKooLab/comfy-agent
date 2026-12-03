@@ -17,7 +17,7 @@ const HELP_EN = [
     { q: "Does count 4 generate 4 different images?", a: "Yes. Each image uses a different random seed, so layout and details vary. Great for exploring before settling on a final." },
     { q: "What are the MOSS-Image / FLUX 3 Klein built-in workflows?", a: "Two image models open-sourced in October 2026, now built in (pick them in the Create page workflow dropdown; the editor and Jobs pages list them too):\n· MOSS-Image (OpenMOSS, Apache-2.0): strong bilingual long-text rendering and layout control, 25 steps er_sde / cfg 2.5 with layer-22 skip guidance; the Models page \"MOSS-Image\" suite downloads its three files in one click.\n· FLUX 3 Klein (Black Forest Labs): 5.6B distilled int8, 16-step fast renders, native 4K / text rendering / bounding-box layout. The BFL repo is gated — grab the main model and text encoder manually after accepting the license on Hugging Face (the VAE downloads in one click).\nBoth require ComfyUI ≥ 0.42." },
   ]},
-  { mod: "▦ Gallery", items: [
+  { mod: "Gallery", items: [
     { q: "How do I batch delete / archive?", a: "1. Hover a card and a checkbox appears at its top-right; click to select (or Ctrl+click for multi-select)\n2. The batch bar appears at the bottom → \"Archive\" or \"Delete\"\n3. Ctrl+A selects all visible items, Esc clears selection" },
     { q: "What does hovering a card show?", a: "Hovering reveals action buttons (regenerate / open in editor / archive / download / delete).\nVideo cards silently auto-play a preview after 600ms of hover." },
     { q: "What can I do in the lightbox?", a: "Lightbox mode: arrow keys to navigate, Esc to close.\nThe right panel shows generation params (model / sampler / seed / prompt).\nOne-click regenerate, open in editor, or archive to the vault.\nHover a param row to copy it. Click \"Expand\" for long prompts." },
@@ -30,15 +30,15 @@ const HELP_EN = [
     { q: "What are star favorites for?", a: "Starred templates can be quickly found via the \" Favorites only\" filter. Favorites are stored locally in your browser." },
     { q: "How do I use the SCAIL-2 character animation template?", a: "Search \"scail\" → load SCAIL-2 Character Replacement (Int8).\nIt generates character animation from a reference image + a driving video (by Zhipu Z.AI / Tsinghua, Wan2.1 14B backbone): swap in your own reference image and driving video. replace_mode=true = replace the tracked person in the driving video; false = the reference character performs the driving motion. SAM3 text (default \"human\") auto-segments the subject — no manual masks needed.\nModel requirements: int8 main model 15.5G + umt5 6.3G + SAM3 1.6G + VAE/two LoRAs, ~25G total (int8 fits in 22G VRAM; the fp16 variant is 30G and needs a 24G+ card). Defaults use 6-step distillation for fast output; driving videos longer than 81 frames continue via the Extend subgraph in 76-frame steps." },
   ]},
-  { mod: "⑃ Workflow editor", items: [
-    { q: "How do I add a node?", a: "Double-click empty canvas → a search panel pops up → type the node name → click to add.\nYou can also use the \"＋\" button at the top right." },
+  { mod: "Workflow editor", items: [
+    { q: "How do I add a node?", a: "Double-click empty canvas → a search panel pops up → type the node name → click to add.\nYou can also use the plus button at the top right." },
     { q: "How do I link / unlink?", a: "Link: drag from a node's right dot to another node's left dot.\nUnlink: click a connected left dot to disconnect.\nWhile dragging you can adjust the path freely." },
     { q: "How do I edit params?", a: "Click a node card → the inspector on the right lists all params → edit in place.\nSeed params have a  button to randomize.\nRemember to click \"Save\" after editing." },
     { q: "How do I import a ComfyUI workflow?", a: "Export API-format JSON from ComfyUI → click \"Import\" in the editor → pick the JSON file.\nYou can also import a PNG directly (embedded workflow is extracted automatically).\nReview the params, then \"Save\" into the library." },
     { q: "What is the \"Upload…\" button on node params?", a: "File params like LoadImage/LoadVideo get an Upload button to send local images/videos/audio straight into the param (files land in ComfyUI's input dir, same name overwrites).\nE.g. SCAIL-2's reference image and driving video can be uploaded right in the inspector without leaving ComfyAgent." },
     { q: "What does a red node border mean?", a: "That node type doesn't exist in the current ComfyUI (a custom-node pack may be missing).\nInstall the matching custom nodes before running." },
   ]},
-  { mod: "◷ Jobs", items: [
+  { mod: "Jobs", items: [
     { q: "How do I read the progress bar?", a: "The top progress panel shows sampling progress of the current node.\nEach job row also has its own progress bar and ETA." },
     { q: "What if a job fails?", a: "Failed rows show a \" Retry\" button that resubmits with a new seed.\nYou can also batch-retry inside a Pipeline batch." },
     { q: "\"Queued\" vs \"Running\"?", a: "Running = currently rendering on the GPU (has a progress bar).\nQueued = waiting for earlier jobs (FIFO)." },
@@ -62,7 +62,7 @@ const HELP_EN = [
     { q: "What is the \"Models\" page (page 9)?", a: "The model hub: the top half shows recommended suites (SCAIL-2 character animation / MiniMax H3 / MOSS-Image / FLUX 3 Klein) with per-file install status — click Download for anything missing (built-in hf-mirror direct links, resumable, live progress bars; gated files show \"Bundled\" and follow the manual steps in the suite description). The bottom half browses local model files by directory with search and a one-click open-folder.\nOpening a new template that requires missing models will prompt you and jump here." },
     { q: "A template says models are missing — now what?", a: "If a template references models you don't have, a dialog lists them; click \"Go to Models\" to jump to page 9 and download the matching suite in one click. You can still load the template first and install later." },
     { q: "How do I change launch args?", a: "Edit the args in the \"Launch config\" card (space separated) and save; applies on next start.\nDefaults are a crash-optimized set (--reserve-vram 2.5 etc.)." },
-    { q: "How do I open the native ComfyUI web UI?", a: "Settings → Connection & dirs → the \"⧉ Open ComfyUI UI\" button opens your configured ComfyUI address in a new browser tab (workflow graph, official templates and node management live there).\nChange the address itself in the \"ComfyUI URL\" field on the same page." },
+    { q: "How do I open the native ComfyUI web UI?", a: "Settings → Connection & dirs → the \"Open ComfyUI UI\" button opens your configured ComfyUI address in a new browser tab (workflow graph, official templates and node management live there).\nChange the address itself in the \"ComfyUI URL\" field on the same page." },
   ]},
   { mod: "Vault", items: [
     { q: "How do I archive images to Obsidian?", a: "Select images in the gallery → \"Archive\" → a Markdown note is created under ComfyAgent/notes in your vault (with embedded images and a params table).\nBatch archive works the same, merging multiple files into one note." },
@@ -98,7 +98,7 @@ const HELP = [
     { q: "数量选 4 是生成 4 张不同的图吗？", a: "是的，每张用不同的随机种子，布局和细节各不相同。适合先出多张挑选再定稿。" },
     { q: "MOSS-Image / FLUX 3 Klein 内置工作流是什么？", a: "2026 年 10 月新开源的两个生图模型，已内置成工作流（创作页工作流下拉可选，编辑器/任务页同样可用）：\n· MOSS-Image（OpenMOSS，Apache-2.0）：中英长文本渲染、排版控制强，25 步 er_sde/cfg 2.5，跳层 22 细节锚定；模型页「MOSS-Image」套件三件套可一键下载\n· FLUX 3 Klein（Black Forest Labs）：5.6B 蒸馏 int8，16 步快速出图，原生 4K/文字渲染/边界框排版；BFL 仓库 gated，主模型与编码器需登录 HF 接受协议后手动下载（VAE 可一键下载）\n两者都要求 ComfyUI ≥ 0.42。" },
   ]},
-  { mod: "▦ 画廊", items: [
+  { mod: "画廊", items: [
     { q: "怎么批量删除/归档？", a: "1. 鼠标悬停图片右上角出现勾选框，点选（或 Ctrl+点击多选）\n2. 底部出现批量操作条 → 点「批量归档」或「批量删除」\n3. Ctrl+A 全选可见项，Esc 取消选择" },
     { q: "悬停图片能看到什么？", a: "图片卡片悬停出现操作按钮（重新生成/导入编辑器/归档/下载/删除）。\n视频卡片悬停 600ms 后自动静默播放预览。" },
     { q: "点开大图后能干什么？", a: "灯箱模式：左右箭头切换、Esc 关闭。\n右侧面板显示生成参数（模型/采样器/种子/提示词）。\n可一键重新生成、导入编辑器、归档到知识库。\n悬停参数行可复制内容。长提示词点「展开」看全文。" },
@@ -111,15 +111,15 @@ const HELP = [
     { q: "星标收藏有什么用？", a: "点星标收藏的模板可通过「 只看收藏」筛选快速找到。收藏存在浏览器本地。" },
     { q: "SCAIL-2 角色动画模板怎么用？", a: "搜「scail」→ 选 SCAIL-2 Character Replacement (Int8) 载入。\n它用参考图人物+驱动视频生成角色动画（智谱/清华开源，Wan2.1 14B 架构）：换上你的参考图和驱动视频，replace_mode=true 为「替换驱动视频里的人」，false 为「让参考图人物做驱动动作」；SAM3 文本（默认 human）自动分割主体，无需手工遮罩。\n模型需求：int8 主模型 15.5G + umt5 6.3G + SAM3 1.6G + VAE/双 LoRA，共约 25G（22G 显存内可跑 int8；fp16 版 30G 需 24G+ 卡）。默认 6 步蒸馏出片较快；长于 81 帧的驱动视频用 Extend 子图分段续写（每段步进 76 帧）。" },
   ]},
-  { mod: "⑃ 工作流编辑器", items: [
-    { q: "怎么添加节点？", a: "双击画布空白处 → 弹出搜索面板 → 输入节点名 → 点击添加。\n也可以点右上角「＋」按钮。" },
+  { mod: "工作流编辑器", items: [
+    { q: "怎么添加节点？", a: "双击画布空白处 → 弹出搜索面板 → 输入节点名 → 点击添加。\n也可以点右上角的加号按钮。" },
     { q: "怎么连线/断线？", a: "连线：从节点右侧圆点拖到另一节点左侧圆点。\n断线：点击已连接的左侧圆点即可断开。\n连线时按住拖动可调整路径。" },
     { q: "怎么编辑参数？", a: "点击节点卡片 → 右侧检查器显示所有参数 → 直接编辑。\n种子参数带按钮可随机化。\n修改后记得点「保存」。" },
     { q: "怎么导入 ComfyUI 的工作流？", a: "在 ComfyUI 导出 API 格式 JSON → 点编辑器「导入」→ 选 JSON 文件。\n也可以直接导入 PNG（自动提取内嵌工作流）。\n导入后检查参数，点「保存」入库。" },
     { q: "节点参数里的「上传…」按钮是什么？", a: "LoadImage/LoadVideo 这类文件参数旁可以直接上传本地图片/视频/音频，传完自动填入参数（文件落在 ComfyUI 的 input 目录，同名覆盖）。\n例如 SCAIL-2 的参考图和驱动视频就在检查器里直接传，不用离开 ComfyAgent。" },
     { q: "节点有红色边框是什么意思？", a: "表示该节点类型在当前 ComfyUI 中不存在（可能缺少自定义节点包）。\n需要安装对应的自定义节点后才能运行。" },
   ]},
-  { mod: "◷ 任务页", items: [
+  { mod: "任务页", items: [
     { q: "进度条怎么看？", a: "顶部进度面板显示当前执行节点的采样进度。\n每个任务行也有独立的进度条和预计剩余时间。" },
     { q: "失败了怎么办？", a: "失败任务行有「 重试」按钮，点击自动换种子重新提交。\n也可以在「产线」批次中批量重试。" },
     { q: "「排队中」和「执行中」的区别？", a: "执行中 = 正在 GPU 上渲染（有进度条）。\n排队中 = 等待前面的任务完成（FIFO 先进先出）。" },
@@ -143,7 +143,7 @@ const HELP = [
     { q: "「模型」页（第 9 页）是做什么的？", a: "模型管理中心：上半部分是推荐套件（SCAIL-2 角色动画 / MiniMax H3 / MOSS-Image / FLUX 3 Klein），列出套件内每个模型文件的安装状态，缺的直接点「下载」（内置 hf-mirror 直连，断点续传，进度条实时；gated 文件显示「随环境提供」，需按套件说明手动获取）；下半部分按目录分类浏览本地模型文件，支持搜索和一键打开文件夹。\n从模板库打开新模板时，如果缺模型会自动弹出提示并可跳转来下载。" },
     { q: "打开模板提示缺模型怎么办？", a: "点模板时若工作流引用的模型本地没有，会弹出缺失清单，点「去模型页下载」直达第 9 页对应套件一键下载；也可以选继续载入稍后再装。" },
     { q: "启动参数怎么改？", a: "「启动配置」卡片中编辑启动参数（空格分隔），保存后下次启动生效。\n默认参数是防炸优化版（--reserve-vram 2.5 等）。" },
-    { q: "怎么打开原生 ComfyUI 网页？", a: "「设置」页 → 连接与目录 → 「⧉ 打开 ComfyUI 界面」按钮，会用配置的 ComfyUI 地址新开浏览器标签页（工作流编辑、官方模板、节点开关都在那边）。\n地址本身可在同页「ComfyUI 地址」一栏修改。" },
+    { q: "怎么打开原生 ComfyUI 网页？", a: "「设置」页 → 连接与目录 → 「打开 ComfyUI 界面」按钮，会用配置的 ComfyUI 地址新开浏览器标签页（工作流编辑、官方模板、节点开关都在那边）。\n地址本身可在同页「ComfyUI 地址」一栏修改。" },
   ]},
   { mod: "知识库", items: [
     { q: "怎么把图片归档到 Obsidian？", a: "画廊中选中图片 → 点「归档到知识库」→ 自动在 Obsidian vault 的 ComfyAgent/notes 下创建 Markdown 笔记（含嵌入图片和参数表格）。\n批量归档同理，多个文件合并为一篇笔记。" },

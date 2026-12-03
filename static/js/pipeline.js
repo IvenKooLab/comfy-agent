@@ -3,6 +3,10 @@ import { $, $$, api, toast, mediaUrl } from "./app.js";
 import { t, tf } from "./i18n.js";
 import { uiConfirm, uiPrompt } from "./ui.js";
 
+/* 预检结果按钮里的两枚小图标 */
+const ICO_OK = '<svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+const ICO_BAD = '<svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+
 let batches = [];
 let cur = null;          // 当前批次对象
 let characters = [];
@@ -143,7 +147,8 @@ async function refresh() {
   const box = $("#pl-list");
   box.innerHTML = "";
   const add = document.createElement("div");
-  add.className = "wf-add"; add.textContent = t("pl.import.batch");
+  add.className = "wf-add"; add.innerHTML = '<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' + " ";
+  add.appendChild(document.createTextNode(t("pl.import.batch")));
   add.addEventListener("click", () => { $("#pl-import-box").hidden = false; $("#pl-import-text").focus(); });
   box.appendChild(add);
   for (const b of batches) {
@@ -214,7 +219,7 @@ function renderItems() {
     const prc = it.precheck;
     const precheckBtn = `<button class="btn sm ${prc ? (prc.ok ? "set" : "danger") : "ghost"} pl-precheck" data-i="${i}" title="${prc
       ? ([...(prc.fails || []), ...(prc.warns || [])].map((w) => w.msg).join("\n") || "通过")
-      : t("pl.precheck.tip")}">${prc ? (prc.ok ? `预检✓${(prc.warns || []).length}` : `预检✕${(prc.fails || []).length}`) : t("pl.precheck")}</button>`;
+      : t("pl.precheck.tip")}">${prc ? (prc.ok ? `预检<span>${ICO_OK}${(prc.warns || []).length}</span>` : `预检<span>${ICO_BAD}${(prc.fails || []).length}</span>`) : t("pl.precheck")}</button>`;
     const au = it.audit;
     const auditBtn = `<button class="btn sm ${au ? (au.verdict === "通过" ? "set" : "danger") : "ghost"} pl-audit" data-i="${i}" title="${au
       ? ([...((au.issues) || []), ...(au.note ? [au.note] : [])].join("\n") || au.verdict || "")
@@ -278,8 +283,8 @@ function renderItems() {
     const r = await api("/api/pipeline/precheck", { method: "POST", body: { id: cur.id, index: i } });
     if (!r.ok) { toast(r.error || "预检失败", "err"); return; }
     const one = (r.results || [])[0] || {};
-    const lines = [...(one.fails || []).map((w) => "✕ " + w.msg), ...(one.warns || []).map((w) => "△ " + w.msg)];
-    toast(lines.join("\n") || t("pl.precheck.pass"), lines.some((l) => l.startsWith("✕")) ? "err" : "ok");
+    const lines = [...(one.fails || []).map((w) => "未通过：" + w.msg), ...(one.warns || []).map((w) => "提醒：" + w.msg)];
+    toast(lines.join("\n") || t("pl.precheck.pass"), (one.fails || []).length ? "err" : "ok");
     if (r.batch) { cur = r.batch; renderItems(); }
   }));
   box.querySelectorAll(".pl-audit").forEach((b) => b.addEventListener("click", async () => {

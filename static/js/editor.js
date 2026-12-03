@@ -108,7 +108,8 @@ async function loadList(selectId) {
   const box = $("#wf-list");
   box.innerHTML = "";
   const add = document.createElement("div");
-  add.className = "wf-add"; add.textContent = t("editor.new");
+  add.className = "wf-add"; add.innerHTML = '<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' + " ";
+  add.appendChild(document.createTextNode(t("editor.new")));
   add.addEventListener("click", () => { cur = { id: null, name: t("ed.newwf"), api: {}, layout: {}, builtin: false }; afterLoad(); });
   box.appendChild(add);
   for (const wf of workflows) {

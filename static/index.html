@@ -57,8 +57,8 @@
           <span class="opt-label" data-i18n="create.style">风格 SOP</span>
           <div class="style-row" id="c-styles"></div>
           <div class="style-arrows">
-            <button id="style-prev" data-i18n-title="style.prev" title="向左">‹</button>
-            <button id="style-next" data-i18n-title="style.next" title="向右">›</button>
+            <button id="style-prev" data-i18n-title="style.prev" title="向左"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+            <button id="style-next" data-i18n-title="style.next" title="向右"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
           </div>
         </div>
         <div class="composer card-lift">
@@ -137,7 +137,7 @@
         </div>
       </header>
       <div id="gallery-grid" class="masonry"></div>
-      <button id="to-top" title="↑">↑</button>
+      <button id="to-top" data-i18n-title="common.to_top" title="回到顶部"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
       <div id="gallery-empty" class="empty" hidden>
         <div class="empty-ico"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1z"/></svg></div>
         <p data-i18n="gallery.empty">还没有成果物。去创作页生成第一个，或让助手「画：xxx」。</p>
@@ -164,11 +164,11 @@
         <div id="canvas-wrap">
           <svg id="graph"></svg>
           <div class="canvas-tools">
-            <button class="tool on" id="cv-snap" data-i18n-title="cv.snap" title="网格吸附">#</button>
-            <button class="tool" id="cv-add" data-i18n-title="cv.add" title="添加节点(双击画布)">＋</button>
-            <button class="tool" id="cv-fit" data-i18n-title="cv.fit" title="适配视图">⊡</button>
-            <button class="tool" id="cv-zin" data-i18n-title="cv.zin" title="放大">+</button>
-            <button class="tool" id="cv-zout" data-i18n-title="cv.zout" title="缩小">−</button>
+            <button class="tool on" id="cv-snap" data-i18n-title="cv.snap" title="网格吸附"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></svg></button>
+            <button class="tool" id="cv-add" data-i18n-title="cv.add" title="添加节点(双击画布)"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button class="tool" id="cv-fit" data-i18n-title="cv.fit" title="适配视图"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+            <button class="tool" id="cv-zin" data-i18n-title="cv.zin" title="放大"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg></button>
+            <button class="tool" id="cv-zout" data-i18n-title="cv.zout" title="缩小"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/></svg></button>
           </div>
           <div id="canvas-hint" class="canvas-hint" data-i18n="editor.hint">双击空白添加节点 · 拖动输出口到输入口连线 · 点击已连输入口断开 · Delete 删除选中</div>
         </div>
@@ -223,7 +223,7 @@
         <h1 data-i18n="pl.title">产线</h1>
         <div class="head-tools">
           <button id="pl-import" class="btn" data-i18n="pl.import"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg> 导入分镜脚本</button>
-          <button id="pl-new" class="btn" data-i18n="pl.new">＋ 新建批次</button>
+          <button id="pl-new" class="btn" data-i18n="pl.new"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> 新建批次</button>
           <button id="pl-episodes" class="btn" data-i18n="pl.episodes"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17V9"/><path d="M13 17V5"/><path d="M18 17v-6"/></svg> 集数视图</button>
           <button id="pl-scenes" class="btn" data-i18n="pl.scenes"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z"/></svg> 场景库</button>
         </div>
@@ -245,7 +245,7 @@
             </div>
             <div class="row margin-top" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
               <div class="row" style="gap:8px">
-                <button id="pl-episodes-view" class="btn" hidden data-i18n="pl.back">← 返回批次</button>
+                <button id="pl-episodes-view" class="btn" hidden data-i18n="pl.back"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> 返回批次</button>
                 <button id="pl-aspect" class="btn ghost" title="切换画面比例：9:16 竖屏（短剧）或 16:9 横屏">竖屏 9:16</button>
                 <button id="pl-srt" class="btn ghost" title="按镜头台词与时长导出 SRT，剪映里直接导入">字幕 SRT</button>
                 <button id="pl-edit" class="btn ghost" title="导出剪辑单 markdown：镜头号/时长/台词/类型">剪辑单</button>
@@ -283,7 +283,7 @@
       <div class="row margin-top" style="align-items:flex-start">
         <div class="card pad" style="width:320px;flex:none">
           <div id="scene-list"></div>
-          <button class="btn sm ghost" id="scene-new" style="width:100%;margin-top:8px" data-i18n="scene.new">＋ 新建场景</button>
+          <button class="btn sm ghost" id="scene-new" style="width:100%;margin-top:8px" data-i18n="scene.new"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> 新建场景</button>
         </div>
         <div class="card pad" id="scene-editor" style="flex:1" hidden>
           <div class="field"><label data-i18n="scene.name">场景名</label><input id="scene-name" class="input" style="width:100%"></div>
@@ -298,7 +298,7 @@
       <div class="row margin-top" style="align-items:flex-start">
         <div class="card pad" style="width:320px;flex:none">
           <div id="char-list"></div>
-          <button class="btn sm ghost" id="char-new" style="width:100%;margin-top:8px" data-i18n="char.new">＋ 新建角色</button>
+          <button class="btn sm ghost" id="char-new" style="width:100%;margin-top:8px" data-i18n="char.new"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> 新建角色</button>
         </div>
         <div class="card pad" id="char-editor" style="flex:1" hidden>
           <div class="field"><label data-i18n="char.name">角色名</label><input id="char-name" class="input" style="width:100%"></div>
@@ -421,7 +421,7 @@
         <div class="row" style="justify-content:space-between;margin-bottom:10px">
           <h3 id="obs-preview-title" style="font-size:14px"></h3>
           <div class="row">
-            <a id="obs-preview-open" class="btn sm" href="#" data-i18n="obs.open2">在 Obsidian 打开 ↗</a>
+            <a id="obs-preview-open" class="btn sm" href="#" data-i18n="obs.open2">在 Obsidian 打开 <svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg></a>
             <button class="btn sm ghost" id="obs-preview-close"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg></button>
           </div>
         </div>
@@ -482,7 +482,7 @@
         <div class="row">
           <button id="s-save" class="btn primary" data-i18n="settings.save">保存设置</button>
           <button id="s-test" class="btn ghost" data-i18n="settings.test">测试 ComfyUI 连接</button>
-          <button id="s-openui" class="btn" data-i18n="settings.openui">⧉ 打开 ComfyUI 界面</button>
+          <button id="s-openui" class="btn" data-i18n="settings.openui"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg> 打开 ComfyUI 界面</button>
           <span id="s-msg" class="muted"></span>
         </div>
       </div>
@@ -542,8 +542,8 @@
 <!-- 灯箱 -->
 <div id="lightbox" hidden>
   <div class="lb-backdrop"></div>
-  <button class="lb-nav lb-prev" id="lb-prev" data-i18n-title="tip.lb.prev" title="">‹</button>
-  <button class="lb-nav lb-next" id="lb-next" data-i18n-title="tip.lb.next" title="">›</button>
+  <button class="lb-nav lb-prev" id="lb-prev" data-i18n-title="tip.lb.prev" title=""><svg class="ico" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <button class="lb-nav lb-next" id="lb-next" data-i18n-title="tip.lb.next" title=""><svg class="ico" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
   <div class="lb-media" id="lb-media"></div>
   <aside class="lb-side">
     <button class="lb-close" id="lb-close" data-i18n-title="tip.lb.close" title=""><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg></button>

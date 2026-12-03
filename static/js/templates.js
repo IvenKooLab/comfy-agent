@@ -133,7 +133,8 @@ function renderCards() {
     btn.id = "tpl-more-inline";
     btn.className = "btn";
     btn.style.cssText = "margin:10px auto;display:block";
-    btn.textContent = trf("misc.load.more.n", list.length - shown);
+    btn.innerHTML = '<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>' + " ";
+    btn.appendChild(document.createTextNode(trf("misc.load.more.n", list.length - shown)));
     btn.addEventListener("click", () => { shown += 24; renderCards(); });
     grid.appendChild(btn);
   }

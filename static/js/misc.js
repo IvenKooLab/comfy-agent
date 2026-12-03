@@ -2,6 +2,9 @@
 import { $, $$, api, toast, goto } from "./app.js";
 import { getLang, setLang, setLabel, t, tf } from "./i18n.js";
 
+/* 「去外部打开」类链接尾部的小图标 */
+const EXT_LINK = '<svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>';
+
 export function initMisc() {
   initObsidian();
   initAgent();
@@ -100,7 +103,7 @@ async function refreshObsidian() {
   ab.innerHTML = arch.ok && arch.archives.length
     ? arch.archives.map((a) => `<div class="obs-row">
         <span>${esc(a.title)}</span><span class="muted">${a.count}${t("unit.count")} ${esc(a.time)}</span>
-        <a class="obs-uri grow" href="${a.uri}">${t("obs.open")}</a></div>`).join("")
+        <a class="obs-uri grow" href="${a.uri}">${t("obs.open")} ${EXT_LINK}</a></div>`).join("")
     : `<div class="obs-row muted">${t("empty.archives")}</div>`;
 }
 
@@ -263,7 +266,7 @@ function initAgent() {
         }
         if (a.type === "archive" && a.uri) {
           const aa = document.createElement("a");
-          aa.className = "btn sm"; aa.textContent = t("kb.opennote"); aa.href = a.uri;
+          aa.className = "btn sm"; aa.textContent = t("kb.opennote") + " "; aa.insertAdjacentHTML("beforeend", EXT_LINK); aa.href = a.uri;
           box.appendChild(aa);
         }
         if (a.type === "open") {
@@ -510,7 +513,7 @@ function initSettings() {
     const r = await api("/api/update/check");
     if (!r.ok) { info.textContent = r.error; return; }
     if (r.newer) {
-      info.innerHTML = tf("upd.found", r.latest, r.local) + ` <a href="${r.url}" target="_blank">${t("upd.openrel")}</a>`;
+      info.innerHTML = tf("upd.found", r.latest, r.local) + ` <a href="${r.url}" target="_blank">${t("upd.openrel")} ${EXT_LINK}</a>`;
     } else {
       info.textContent = r.latest ? tf("upd.latest", r.local, r.latest) : tf("upd.latest.only", r.local);
     }
