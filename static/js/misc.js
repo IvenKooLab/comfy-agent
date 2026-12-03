@@ -1,6 +1,6 @@
 /* misc.js — Obsidian 知识库页 + 智能助手页 + 设置页 + 语言/更新 */
 import { $, $$, api, toast, goto } from "./app.js";
-import { getLang, setLang, t, tf } from "./i18n.js";
+import { getLang, setLang, setLabel, t, tf } from "./i18n.js";
 
 export function initMisc() {
   initObsidian();
@@ -26,6 +26,14 @@ function initWizard() {
     if (!r.ok) return;
     $("#w2-input").value = r.settings.output_dir || "";
     $("#w3-input").value = r.settings.vault_path || "";
+  });
+  // 输入区默认折叠：点哪一步展开哪一步（同时收起其它步），第 1 步默认展开
+  $$("#wizard .wstep").forEach((step) => {
+    step.addEventListener("click", (e) => {
+      if (e.target.closest("button, input")) return;
+      const open = !step.classList.contains("editing");
+      $$("#wizard .wstep").forEach((s) => s.classList.toggle("editing", open && s === step));
+    });
   });
   $("#w1-btn").addEventListener("click", async () => {
     $("#w1-state").textContent = t("wd.detecting");
@@ -451,7 +459,7 @@ function fillModelSelect(models, keep) {
 async function refreshLLMModels(keep) {
   const manual = $("#s-llm-model-manual");
   const btn = $("#s-llm-refresh");
-  btn.disabled = true; btn.textContent = t("st.pulling");
+  btn.disabled = true; setLabel(btn, t("st.pulling"));
   try {
     const body = { provider: $("#s-llm-provider").value, base_url: $("#s-llm-base").value.trim() };
     const key = $("#s-llm-key").value.trim();
@@ -466,7 +474,7 @@ async function refreshLLMModels(keep) {
       if (document.querySelector("#view-settings.active")) toast(t("toast.model.fetch.fail"), "err");
     }
   } finally {
-    btn.disabled = false; btn.textContent = t("settings.llm.pull");
+    btn.disabled = false; setLabel(btn, t("settings.llm.pull"));
   }
 }
 

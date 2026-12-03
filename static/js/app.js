@@ -64,10 +64,14 @@ export function goto(view) {
   location.hash = "#" + view;
 }
 function applyHash() {
-  let v = (location.hash || "#create").slice(1);
-  if (!views.includes(v)) v = "create";
+  const raw = (location.hash || "#create").slice(1);
+  // 「关于」没有独立页面：#about = 创作页 + 弹层（README 截图走这条直达链接）
+  const about = raw === "about";
+  const v = views.includes(raw) ? raw : "create";
   $$(".view").forEach((el) => el.classList.toggle("active", el.id === "view-" + v));
   $$(".nav-item").forEach((el) => el.classList.toggle("active", el.dataset.view === v));
+  const am = $("#about-modal");
+  if (am) am.hidden = !about;
   if (v === "gallery") galleryRefresh(false);
   else {
     const bb = $("#batch-bar");

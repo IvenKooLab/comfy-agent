@@ -184,8 +184,18 @@ export function setLang(l) {
   applyI18n();
   window.dispatchEvent(new CustomEvent("langchange"));
 }
+/* 文案只写进文本节点：按钮常写成「<svg class="ico"> + 文案」，
+   整体赋 textContent 会把内联图标一起清掉。动态改按钮文字的地方也用它 */
+export function setLabel(el, txt) {
+  const texts = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
+  // 写进已有的文字节点（图标在前、文字在后的写法里取最后一个），其余文本节点清掉；都没有就补在最后
+  const target = texts.find((n) => n.nodeValue.trim()) || texts[texts.length - 1];
+  if (!target) { el.appendChild(document.createTextNode(txt)); return; }
+  target.nodeValue = txt;
+  texts.forEach((n) => { if (n !== target) n.remove(); });
+}
 export function applyI18n() {
-  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n]").forEach((el) => setLabel(el, t(el.dataset.i18n)));
   document.querySelectorAll("[data-i18n-html]").forEach((el) => { el.innerHTML = t(el.dataset.i18nHtml); });
   document.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
   document.querySelectorAll("[data-i18n-title]").forEach((el) => { el.title = t(el.dataset.i18nTitle); });

@@ -1,6 +1,6 @@
 /* gallery.js — 画廊：瀑布流 + 灯箱 + 批量选择/批量归档删除 + 文件夹筛选 */
 import { $, $$, api, toast, fmtSize, fmtTime, mediaUrl, goto } from "./app.js";
-import { t, tf } from "./i18n.js";
+import { setLabel, t, tf } from "./i18n.js";
 import { uiConfirm } from "./ui.js";
 
 let items = [];
@@ -317,7 +317,7 @@ function syncBatchBar() {
   $("#batch-n").textContent = selected.size;
   const vids = [...selected].filter((p) => /\.(mp4|webm|mov|mkv)$/i.test(p)).length;
   $("#b-concat").hidden = vids < 2;
-  $("#b-concat").textContent = tf("g.concat.n", vids);
+  setLabel($("#b-concat"), tf("g.concat.n", vids));
 }
 
 async function batchConcat() {

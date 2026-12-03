@@ -491,6 +491,7 @@ textarea.input { height: auto; padding: 9px 12px; }
 /* ============ 关于 ============ */
 #about-modal { position: fixed; inset: 0; z-index: 150; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .32); backdrop-filter: blur(8px); }
 #about-modal[hidden] { display: none; }
+#about-version { min-height: 1.3em; } /* 版本号由 /api/status 异步回填：先占住一行，回填时不把下方的「关闭」顶下去 */
 
 /* ============ 硬件状态条 ============ */
 #hw-bar {
