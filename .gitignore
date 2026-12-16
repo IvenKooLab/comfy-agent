@@ -1,6 +1,8 @@
 data/cache/
 data/trash/
 data/settings.json
+data/runs.json
+data/canvas.json
 data/app.log
 data/comfy.log
 data/backups/
@@ -8,6 +10,7 @@ __pycache__/
 *.pyc
 server_run.log
 dev_app.log
+/push_*.log
 build/
 dist/
 build*.log

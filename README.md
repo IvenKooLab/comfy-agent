@@ -7,7 +7,7 @@
 [![Platform](https://img.shields.io/badge/platform-Windows-blue)](#快速开始)
 [![comfy-agent](https://img.shields.io/badge/featured_in-awesome--alternative--uis--for--comfyui-8A2BE2?logo=githubsponsors&logoColor=white)](https://github.com/light-and-ray/awesome-alternative-uis-for-comfyui#-comfyagent)
 
-本地优先的 AI 创作台：一个原生窗口管理你的 ComfyUI —— 中文提示词生图/生视频、成果画廊、可视化工作流、600+ 模板库、模型管理、任务队列、产线批次、Obsidian 知识库、硬件监控。
+本地优先的 AI 创作台：一个原生窗口管理你的 ComfyUI —— 中文提示词生图/生视频、成果画廊、无限画布、可视化工作流、600+ 模板库、模型管理、任务队列、产线批次、Obsidian 知识库、硬件监控。
 
 ## 为什么是它
 
@@ -23,6 +23,7 @@
 - 🖼️ **画廊**：实时瀑布流、视频悬浮预览、批量归档/删除、PNG 内嵌参数解析、📁 文件夹筛选
 - 📚 **模板库**：ComfyUI 官方 600+ 模板（9 大分类），真实实例图预览，一键载入编辑器；官方 subgraph 新模板（SCAIL-2 角色动画等）自动展开直连；打开缺模型的模板自动检测并引导下载
 - 🔧 **工作流**：SVG 节点可视化编辑（拖拽连线/网格吸附/节点校验）；内置 Flux / MOSS-Image / FLUX 3 Klein / H3 工作流；导入 UI/API JSON 或 PNG 提取；文件参数旁「上传…」直传本地媒体
+- 🧩 **无限画布**（快捷键 `0`）：对标 LibTV 的自由编排画布 —— 文本/图片/视频/音频/生成节点可无限平移缩放、拖拽连线、框选整理；画廊素材一键加入画布，生成节点出图后自动回填；状态保存在本地 `data/canvas.json`
 - ⬢ **模型管理**：预设套件（SCAIL-2 / MiniMax H3 / MOSS-Image / FLUX 3 Klein）一键断点续传下载（实时进度）；本地模型按目录分类浏览/搜索/打开文件夹
 - 📋 **任务**：队列/进度/ETA/失败一键重试/GPU 耗时账本
 - 🎬 **产线**：分集脚本解析 → 镜头清单 → 批量排队 → 拼接成片（含 BGM 混音）；🖼️ 镜头关键帧锁脸（i2v）、↳ **镜头接龙**（抽上一镜尾帧续拍，长镜头无缝衔接）、⏫ **优先级排队**、🌐 场景库、🎵 音频资产、💬 字幕烧入、📊 集数聚合统计

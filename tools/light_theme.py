@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """style.css 暗色 -> 苹果亮色主题批量映射（token + 硬编码清扫）"""
-import io, re
+import io, os, re
 
-p = r"E:/work/gitee/comfy-agent/static/style.css"
+p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "style.css")
 s = io.open(p, encoding="utf-8").read()
 
 # ===== 1) :root 令牌整段替换 =====

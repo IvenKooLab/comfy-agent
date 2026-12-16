@@ -9,6 +9,7 @@ ComfyAgent — 可视化创作控制台后端
 import base64
 import hashlib
 import json
+import math
 import mimetypes
 import os
 import queue as queue_mod
@@ -48,18 +49,20 @@ TRASH_DIR = os.path.join(DATA_DIR, "trash")
 SETTINGS_FILE = os.path.join(DATA_DIR, "settings.json")
 RUNS_FILE = os.path.join(DATA_DIR, "runs.json")
 ARCHIVE_LOG = os.path.join(DATA_DIR, "archives.json")
+CANVAS_FILE = os.path.join(DATA_DIR, "canvas.json")
 
 DEFAULT_SETTINGS = {
     "port": 8190,
     "comfy_url": "http://127.0.0.1:8188",
-    "output_dir": r"D:\tools\ComfyUI-aki-v3\ComfyUI\output",
-    "vault_path": r"E:\work\obsidian\TungwaiKu",
+    # 本机路径不内置默认值（首次启动由向导填写）；comfy_dir 留空时按 COMFY_INSTALL_CANDIDATES 探测
+    "output_dir": "",
+    "vault_path": "",
     "zhipu_key": "",
     "zhipu_model": "glm-4-flash",
     "client_id": uuid.uuid4().hex,
     "gallery_cap": 2000,
-    "comfy_dir": r"D:\tools\ComfyUI-aki-v3\ComfyUI",
-    "comfy_python": r"D:\tools\ComfyUI-aki-v3\python\python.exe",
+    "comfy_dir": "",
+    "comfy_python": "",
     "comfy_launch_args": "--listen 127.0.0.1 --port 8188 --reserve-vram 2.5 --vram-headroom 0.5 --disable-pinned-memory",
     "gitee_repo": "IvenKooLab/comfy-agent",
     "gitee_token": "",
@@ -72,6 +75,9 @@ DEFAULT_SETTINGS = {
     "batch_auto_retry": 2,
     "lan_access": False,
 }
+
+# 常见 ComfyUI 安装位置（秋叶整合包默认目录）：设置里没填 comfy_dir 时才探测，且只在该目录确实存在于本机时采用
+COMFY_INSTALL_CANDIDATES = (r"D:\tools\ComfyUI-aki-v3\ComfyUI",)
 
 # LLM 厂商预设（OpenAI 兼容协议）；models 为兜底列表，优先用 /models 动态拉取
 LLM_PRESETS = {
@@ -110,6 +116,19 @@ def load_settings():
         s["llm_key"] = s["zhipu_key"]
         s["llm_model"] = s.get("zhipu_model", "glm-4-flash")
         s["llm_base_url"] = LLM_PRESETS["zhipu"]["base"]
+    if not s.get("comfy_dir"):
+        s["comfy_dir"] = next((c for c in COMFY_INSTALL_CANDIDATES
+                               if os.path.isfile(os.path.join(c, "main.py"))), "")
+    cdir = s["comfy_dir"]
+    if cdir and not s.get("comfy_python"):
+        # 与 launcher_info() 的解释器探测同序：包内 python_embeded → venv → 上级目录的 python（秋叶包布局）
+        parent = os.path.dirname(cdir.rstrip("\\/"))
+        s["comfy_python"] = next((py for py in (os.path.join(cdir, "python_embeded", "python.exe"),
+                                                os.path.join(cdir, "venv", "Scripts", "python.exe"),
+                                                os.path.join(parent, "python", "python.exe"))
+                                  if os.path.isfile(py)), "")
+    if not s.get("output_dir") and cdir:
+        s["output_dir"] = os.path.join(cdir, "output")
     return s
 
 
@@ -173,6 +192,122 @@ def read_json_file(path, default):
 
 def write_json_file(path, obj):
     write_text_atomic(path, json.dumps(obj, ensure_ascii=False, indent=2))
+
+
+def _canvas_str(value, limit):
+    """画布字符串字段：只接受标量，统一截断，拒绝非有限浮点。"""
+    if isinstance(value, str):
+        return value[:limit]
+    if isinstance(value, bool):
+        return ""
+    if isinstance(value, int):
+        return str(value)[:limit]
+    if isinstance(value, float):
+        return str(value)[:limit] if math.isfinite(value) else ""
+    return ""
+
+
+def _canvas_num(value, default=0):
+    """画布数值字段：非数值/NaN/inf 一律回落到 default。"""
+    if isinstance(value, bool):
+        return default
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else default
+    return default
+
+
+def sanitize_canvas(data):
+    """把任意输入规范成可安全写盘的画布结构（纯函数，不依赖全局状态）。"""
+    if not isinstance(data, dict):
+        data = {}
+
+    nodes = []
+    raw_nodes = data.get("nodes")
+    if isinstance(raw_nodes, list):
+        for item in raw_nodes:
+            if len(nodes) >= 500:
+                break
+            if not isinstance(item, dict):
+                continue
+            ntype = item.get("type")
+            if ntype not in ("text", "image", "video", "audio", "gen"):
+                continue
+            w = _canvas_num(item.get("w"), 300)
+            nodes.append({
+                "id": _canvas_str(item.get("id"), 64),
+                "type": ntype,
+                "x": _canvas_num(item.get("x"), 0),
+                "y": _canvas_num(item.get("y"), 0),
+                "w": max(120, min(800, w)),
+                "title": _canvas_str(item.get("title"), 120),
+                "text": _canvas_str(item.get("text"), 8000),
+                "prompt": _canvas_str(item.get("prompt"), 4000),
+                "mode": item.get("mode") if item.get("mode") in ("image", "video") else "image",
+                "path": _canvas_str(item.get("path"), 600),
+                "status": _canvas_str(item.get("status"), 40),
+                "created": _canvas_num(item.get("created"), 0),
+                "prompt_id": _canvas_str(item.get("prompt_id"), 80),
+            })
+
+    valid_ids = {n["id"] for n in nodes}
+    edges = []
+    seen_edges = set()
+    raw_edges = data.get("edges")
+    if isinstance(raw_edges, list):
+        for item in raw_edges:
+            if len(edges) >= 1000:
+                break
+            if not isinstance(item, dict):
+                continue
+            source = _canvas_str(item.get("source"), 64)
+            target = _canvas_str(item.get("target"), 64)
+            if not source or not target or source == target:
+                continue
+            if source not in valid_ids or target not in valid_ids:
+                continue
+            if (source, target) in seen_edges:
+                continue
+            seen_edges.add((source, target))
+            edges.append({
+                "id": _canvas_str(item.get("id"), 64),
+                "source": source,
+                "target": target,
+            })
+
+    raw_view = data.get("view")
+    if not isinstance(raw_view, dict):
+        raw_view = {}
+    view = {
+        "x": _canvas_num(raw_view.get("x"), 0),
+        "y": _canvas_num(raw_view.get("y"), 0),
+        "k": max(0.2, min(3, _canvas_num(raw_view.get("k"), 1))),
+    }
+
+    return {
+        "version": 1,
+        "nodes": nodes,
+        "edges": edges,
+        "view": view,
+        "updated": _canvas_str(data.get("updated"), 40),
+    }
+
+
+def load_canvas():
+    """读取 data/canvas.json；缺失/损坏/非字典均返回空画布。"""
+    obj = read_json_file(CANVAS_FILE, None)
+    if not isinstance(obj, dict):
+        return sanitize_canvas({})
+    return sanitize_canvas(obj)
+
+
+def save_canvas(data):
+    """规范化画布、写入 updated 时间戳并原子写盘，返回写好的对象。"""
+    obj = sanitize_canvas(data)
+    obj["updated"] = datetime.now().strftime("%Y-%m-%d %H:%M")
+    write_json_file(CANVAS_FILE, obj)
+    return obj
 
 
 def human_size(n):
@@ -1003,8 +1138,18 @@ def obsidian_status():
             "name": vault_name(), "notes": n_notes, "attachments": n_att}
 
 
+def vault_unset():
+    """vault_path 为空时返回给接口的错误结果：此时 vault_dirs() 全是相对路径，不能据此落盘。"""
+    if SETTINGS.get("vault_path", ""):
+        return None
+    return {"ok": False, "error": "未配置 Obsidian 知识库：请先到「设置」填写 vault 路径"}
+
+
 def archive_media(paths, title="", note="", tags=None):
     """把 output 里的成果复制进 vault，并生成带元数据的 Markdown 笔记。"""
+    err = vault_unset()
+    if err:
+        return err
     att_dir, notes_dir, _ = vault_dirs()
     for d in (att_dir, notes_dir):
         os.makedirs(d, exist_ok=True)
@@ -1065,6 +1210,9 @@ def archive_media(paths, title="", note="", tags=None):
 
 
 def sync_workflows_to_vault():
+    err = vault_unset()
+    if err:
+        return err
     _, _, wf_dir = vault_dirs()
     os.makedirs(wf_dir, exist_ok=True)
     synced = []
@@ -2289,7 +2437,7 @@ def launcher_info():
         nodes = sorted(d for d in os.listdir(nodes_dir)
                        if os.path.isdir(os.path.join(nodes_dir, d)) and not d.startswith(("_", ".")))
     try:
-        disk = shutil.disk_usage(SETTINGS.get("output_dir", BASE_DIR))
+        disk = shutil.disk_usage(SETTINGS.get("output_dir") or BASE_DIR)
         disk_info = {"free": disk.free, "total": disk.total}
     except Exception:
         disk_info = None
@@ -4041,6 +4189,24 @@ class Handler(BaseHTTPRequestHandler):
                 os.remove(p)
                 return self.send_json({"ok": True, "msg": "已删除"})
             return self.send_json({"ok": False, "error": "内置工作流不可删除（或不存在）"}, 400)
+
+        # ---- 无限画布
+        if path == "/api/canvas" and method == "GET":
+            return self.send_json({"ok": True, **load_canvas()})
+        if path == "/api/canvas/save" and method == "POST":
+            saved = save_canvas(body)
+            return self.send_json({"ok": True, "canvas": saved, "msg": "画布已保存"})
+        if path == "/api/canvas/generate" and method == "POST":
+            return self.send_json(generate_submit({
+                "prompt": body.get("prompt"),
+                "mode": body.get("mode", "image"),
+                "count": body.get("count", 1),
+                "seed": body.get("seed"),
+            }))
+        if path == "/api/canvas/clear" and method == "POST":
+            save_canvas({})
+            return self.send_json({"ok": True, "msg": "画布已清空"})
+
         if path == "/api/convert" and method == "POST":
             try:
                 oi = COMFY.object_info()
@@ -4353,7 +4519,7 @@ class Handler(BaseHTTPRequestHandler):
             if len(paths) < 2:
                 return self.send_json({"ok": False, "error": "至少需要两段视频"})
             name = safe_name(body.get("name") or "成片") or "成片"
-            outdir = os.path.join(SETTINGS["output_dir"], "成片")
+            outdir = os.path.join(SETTINGS.get("output_dir") or BASE_DIR, "成片")
             os.makedirs(outdir, exist_ok=True)
             out = os.path.join(outdir, f"{name}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.mp4")
             lst = out + ".txt"
@@ -4393,7 +4559,7 @@ class Handler(BaseHTTPRequestHandler):
             if not full or not os.path.isfile(full):
                 return self.send_json({"ok": False, "error": "视频不存在"})
             base = safe_name(os.path.splitext(os.path.basename(rel))[0])[:40] or "clip"
-            out = os.path.join(SETTINGS.get("output_dir", BASE_DIR), base + "_lastframe.png")
+            out = os.path.join(SETTINGS.get("output_dir") or BASE_DIR, base + "_lastframe.png")
             r = subprocess.run([FFMPEG, "-y", "-v", "error", "-sseof", "-1.5", "-i", full,
                                 "-update", "1", "-frames:v", "1", out],
                                capture_output=True, text=True, timeout=60, creationflags=0x08000000)

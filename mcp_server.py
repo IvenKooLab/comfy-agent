@@ -8,7 +8,7 @@
 配置示例（mcpServers 片段）：
   "comfyagent": {
     "command": "python",
-    "args": ["E:/work/gitee/comfy-agent/mcp_server.py"],
+    "args": ["C:/path/to/comfy-agent/mcp_server.py"],
     "env": { "COMFYAGENT_URL": "http://127.0.0.1:8190" }
   }
 

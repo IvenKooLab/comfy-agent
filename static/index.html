@@ -19,6 +19,7 @@
       <a class="nav-item active" data-view="create" href="#create"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 12l-5.2 1.8L12 19l-1.8-5.2L5 12l5.2-1.8z"/></svg><span class="txt" data-i18n="nav.create">创作</span><span class="nav-key">1</span></a>
       <a class="nav-item" data-view="gallery" href="#gallery"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span class="txt" data-i18n="nav.gallery">画廊</span><span class="nav-key">2</span></a>
       <a class="nav-item" data-view="editor" href="#editor"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h5.5a2 2 0 0 1 2 2V14"/></svg><span class="txt" data-i18n="nav.editor">工作流</span><span class="nav-key">3</span></a>
+      <a class="nav-item" data-view="canvas" href="#canvas"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M2.5 9h19M8 9v11M14 9v11"/><path d="m6 6.5 1.2 1.2L9.5 5.5"/></svg><span class="txt" data-i18n="nav.canvas">画布</span><span class="nav-key">0</span></a>
       <a class="nav-item" data-view="templates" href="#templates"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7.5l10 5.5 10-5.5z"/><path d="M2 13l10 5.5L22 13"/></svg><span class="txt" data-i18n="nav.templates">模板</span></a>
       <a class="nav-item" data-view="runs" href="#runs"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="txt" data-i18n="nav.runs">任务</span><span class="nav-key">4</span></a>
       <a class="nav-item" data-view="pipeline" href="#pipeline"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 14.5l5-5"/><path d="M11 6.5 12.8 4.7a4 4 0 0 1 5.7 5.7L16.6 12.3"/><path d="M13 17.5l-1.8 1.8a4 4 0 0 1-5.7-5.7L7.4 11.7"/></svg><span class="txt" data-i18n="nav.pipeline">产线</span><span class="nav-key">5</span></a>
@@ -134,6 +135,7 @@
           </select>
           <button id="g-refresh" class="btn ghost" data-i18n="common.refresh"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.8 1 6.4 2.6L21 8"/><path d="M21 3v5h-5"/></svg></button>
           <span id="g-count" class="muted"></span>
+          <button id="g-to-canvas" class="btn" data-i18n-title="canvas.from.gallery" title="把画廊素材加入无限画布"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M12 8v8M8 12h8"/></svg> <span data-i18n="canvas.to.canvas">加入画布</span></button>
         </div>
       </header>
       <div id="gallery-grid" class="masonry"></div>
@@ -176,6 +178,44 @@
           <div id="inspector-empty" class="muted pad" data-i18n="inspector.empty">点击一个节点查看/编辑参数</div>
           <div id="inspector-body" hidden></div>
         </aside>
+      </div>
+    </section>
+
+    <!-- ============ 无限画布 ============ -->
+    <section id="view-canvas" class="view">
+      <header class="page-head">
+        <h1 data-i18n="canvas.title">无限画布</h1>
+        <div class="head-tools">
+          <button id="cv-add-text" class="btn" data-i18n="canvas.add.text">+ 文本</button>
+          <button id="cv-add-media" class="btn" data-i18n="canvas.add.media">+ 素材</button>
+          <button id="cv-add-gen" class="btn" data-i18n="canvas.add.gen">+ 生成</button>
+          <button id="cv-tidy" class="btn ghost" data-i18n-title="canvas.tidy.tip" title=""><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg> <span data-i18n="canvas.tidy">整理</span></button>
+          <span id="cv-save-state" class="cv-save-state" data-i18n="canvas.saved">已保存</span>
+          <button id="cv-save" class="btn ghost" data-i18n="editor.save">保存</button>
+          <button id="cv-clear" class="btn danger ghost" data-i18n="act.delete">清空</button>
+        </div>
+      </header>
+      <div class="cv-stage" id="cv-stage">
+        <div class="cv-viewport" id="cv-viewport">
+          <div class="cv-world" id="cv-world">
+            <svg class="cv-edges" id="cv-edges"></svg>
+            <div class="cv-nodes" id="cv-nodes"></div>
+          </div>
+          <div class="cv-marquee" id="cv-marquee" hidden></div>
+        </div>
+        <div class="cv-tools">
+          <button id="cv-tool-select" class="tool on" data-i18n-title="canvas.tool.select" title="选择"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 3 7 18 2.2-7.8L21 11z"/></svg></button>
+          <button id="cv-tool-hand" class="tool" data-i18n-title="canvas.tool.hand" title="抓手"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11V5a1.5 1.5 0 0 1 3 0v5m0-4a1.5 1.5 0 0 1 3 0v4m0-3a1.5 1.5 0 0 1 3 0v5m0-3a1.5 1.5 0 0 1 3 0v5c0 4-2.5 7-7 7h-1c-3 0-4.5-1.5-6-4l-2-3a1.6 1.6 0 0 1 2.5-2z"/></svg></button>
+          <div class="cv-tools-sep"></div>
+          <button id="cv-zoom-in" class="tool" data-i18n-title="cv.zin" title="放大"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+          <span id="cv-zoom-label" class="cv-zoom-label">100%</span>
+          <button id="cv-zoom-out" class="tool" data-i18n-title="cv.zout" title="缩小"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <button id="cv-zoom100" class="tool" data-i18n-title="canvas.zoom100" title="100%"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg></button>
+          <button id="cv-fit" class="tool" data-i18n-title="cv.fit" title="适配视图"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+          <button id="cv-minimap-btn" class="tool" data-i18n-title="canvas.minimap" title="小地图"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 5h8v6H3zM13 5h8v6h-8zM3 13h8v6H3zM13 13h8v6h-8z"/></svg></button>
+        </div>
+        <div class="cv-mini" id="cv-mini" hidden><svg id="cv-mini-svg"></svg></div>
+        <div class="cv-hint" data-i18n="canvas.hint">双击空白添加文本 · 滚轮缩放 · 空格/中键拖拽平移 · 框选多选 · Delete 删除 · Ctrl+D 复制</div>
       </div>
     </section>
 
@@ -653,6 +693,23 @@
   <div class="cmdk-box">
     <input id="cmdk-input" class="input" data-i18n-ph="cmdk.ph" placeholder="输入命令：跳转页面 / 运行工作流 / 中断 / 清空队列…">
     <div id="cmdk-list"></div>
+  </div>
+</div>
+
+<!-- 画廊选图器（关键帧/参考图共用） -->
+<!-- 画布素材选择器 -->
+<div id="cv-picker" hidden>
+  <div class="lb-backdrop" style="position:absolute"></div>
+  <div class="picker-box">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h3 style="font-size:14px" data-i18n="canvas.picker.title">添加到画布</h3>
+      <div class="row">
+        <input id="cv-picker-search" class="input" data-i18n-ph="common.search" placeholder="搜索文件名…" style="width:180px">
+        <button class="btn primary sm" id="cv-picker-add" data-i18n="canvas.picker.add">加入画布</button>
+        <button class="btn sm ghost" id="cv-picker-close"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+      </div>
+    </div>
+    <div id="cv-picker-grid" class="tpl-grid"></div>
   </div>
 </div>
 
