@@ -154,20 +154,33 @@ def capture(browser, tmp, view, png_path):
     w, h = sp.get("size", DEFAULT_SIZE)
     nowizard = "" if sp.get("nowizard") is False else "&nowizard=1"
     profile = os.path.join(tmp, "profile-" + view)
+    # 先写临时文件、成功后再替换：Chrome 没写出来时不能拿旧图冒充成功
+    tmp_png = png_path + ".new.png"
+    if os.path.exists(tmp_png):
+        os.remove(tmp_png)
     cmd = [browser, "--headless=new", "--disable-gpu", "--hide-scrollbars",
            "--force-device-scale-factor=1", f"--window-size={w},{h}",
            # 虚拟时间会停在未完成的请求上：浏览器自己的后台请求（同步/组件更新）一慢，截图就跟着卡
            "--no-first-run", "--disable-sync", "--disable-background-networking",
            "--disable-component-update", "--no-proxy-server",
            f"--user-data-dir={profile}", "--virtual-time-budget=12000", "--run-all-compositor-stages-before-draw",
-           f"--screenshot={png_path}",
+           f"--screenshot={tmp_png}",
            f"http://127.0.0.1:{PORT}/?nosse=1{nowizard}&noffline=1#{sp.get('hash', view)}"]
+    if sys.platform != "win32":
+        # macOS 无头 Chrome 默认沙箱下写不出截图文件（返回 0 但文件不存在）
+        cmd.insert(1, "--no-sandbox")
     # 页面在虚拟时间里发的请求（离线探测、nvidia-smi）都是真实耗时：一张图常见 20-30 秒，机器忙时要一两分钟
     try:
         subprocess.run(cmd, capture_output=True, timeout=300)
     except subprocess.TimeoutExpired:
         return False
-    return os.path.isfile(png_path) and os.path.getsize(png_path) > 2000
+    ok = os.path.isfile(tmp_png) and os.path.getsize(tmp_png) > 2000
+    if ok:
+        os.replace(tmp_png, png_path)
+    else:
+        if os.path.exists(tmp_png):
+            os.remove(tmp_png)
+    return ok
 
 
 def to_thumb(png, jpg):
