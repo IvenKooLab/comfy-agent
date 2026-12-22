@@ -7,9 +7,9 @@ English | [简体中文](README.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)](#quick-start)
 [![comfy-agent](https://img.shields.io/badge/featured_in-awesome--alternative--uis--for--comfyui-8A2BE2?logo=githubsponsors&logoColor=white)](https://github.com/light-and-ray/awesome-alternative-uis-for-comfyui#-comfyagent)
 
-ComfyAgent is a ComfyUI workspace available in a browser or as a Windows desktop app. Write prompts, choose workflows, queue jobs and review outputs in one window. Generation runs on the ComfyUI server you select, on your computer or on a remote GPU.
+ComfyAgent is a ComfyUI workspace for Windows, macOS (Apple silicon), Linux and ARM devices — available in a browser or as a Windows desktop app. Write prompts, choose workflows, queue jobs and review outputs in one window. Generation runs on the ComfyUI server you select, on your computer or on a remote GPU.
 
-[Download for Windows](https://github.com/IvenKooLab/comfy-agent/releases/latest/download/ComfyAgent-win64.zip) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/IvenKooLab/comfy-agent/issues)
+[Download for Windows](https://github.com/IvenKooLab/comfy-agent/releases/latest/download/ComfyAgent-win64.zip) · [macOS / Linux / ARM (Browser)](#quick-start) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/IvenKooLab/comfy-agent/issues)
 
 [![Select a GPU in Create](docs/thumbs/screenshot-create.jpg)](docs/screenshot-create.png)
 

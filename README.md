@@ -7,9 +7,9 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)](#快速开始)
 [![comfy-agent](https://img.shields.io/badge/featured_in-awesome--alternative--uis--for--comfyui-8A2BE2?logo=githubsponsors&logoColor=white)](https://github.com/light-and-ray/awesome-alternative-uis-for-comfyui#-comfyagent)
 
-ComfyAgent 是支持浏览器和 Windows 桌面端的 ComfyUI 创作台。你可以在同一个窗口里写提示词、选择工作流、提交任务和查看成片。生成任务由你连接的 ComfyUI 执行，可以用本机显卡，也可以用云端 GPU。
+ComfyAgent 是支持 Windows、macOS（含 Apple 芯片）、Linux 及 ARM 设备的 ComfyUI 创作台（提供浏览器版与 Windows 桌面版）。你可以在同一个窗口里写提示词、选择工作流、提交任务和查看成片。生成任务由你连接的 ComfyUI 执行，可以用本机显卡，也可以用云端 GPU。
 
-[下载 Windows 版](https://github.com/IvenKooLab/comfy-agent/releases/latest/download/ComfyAgent-win64.zip) · [更新日志](CHANGELOG.md) · [报告问题](https://github.com/IvenKooLab/comfy-agent/issues)
+[下载 Windows 版](https://github.com/IvenKooLab/comfy-agent/releases/latest/download/ComfyAgent-win64.zip) · [macOS / Linux / ARM 浏览器版](#快速开始) · [更新日志](CHANGELOG.md) · [报告问题](https://github.com/IvenKooLab/comfy-agent/issues)
 
 [![创作页切换本机和云端 GPU](docs/thumbs/screenshot-create.jpg)](docs/screenshot-create.png)
 
