@@ -19,6 +19,11 @@ jobs:
         run: |
           pip install pyinstaller
           pyinstaller --noconfirm --clean --name ComfyAgent --icon build_assets/icon.ico --noconsole --add-data "static;static" --collect-all webview --collect-data pystray app.py
+      - name: Bundle runtime assets
+        run: |
+          New-Item -ItemType Directory -Force dist/ComfyAgent/seed/workflows | Out-Null
+          Copy-Item data/workflows/*.json dist/ComfyAgent/seed/workflows/ -ErrorAction SilentlyContinue
+          Copy-Item VERSION dist/ComfyAgent/VERSION
       - name: Zip
         run: Compress-Archive -Path dist/ComfyAgent -DestinationPath ComfyAgent-win64.zip -Force
       - uses: actions/upload-artifact@v4
