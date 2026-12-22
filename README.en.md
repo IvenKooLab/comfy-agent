@@ -35,11 +35,34 @@ ssh -N -L 127.0.0.1:18188:127.0.0.1:8188 -p 22 user@gpu.example.com
 
 ## Features
 
-- **Image and video generation** supports style presets, character descriptions, references and seeds. Resolution, duration, audio and memory requirements depend on the workflow and model.
+### Create and organize assets
+
+- 🎨 **Images and video** — choose a Flux, MOSS-Image, FLUX 3 Klein or MiniMax H3 workflow, style preset, character and seed. The workflow determines duration, resolution and audio.
 - **Optional prompt enhancement** uses your configured language model to rewrite Chinese descriptions in English. Without a key or if the model call fails, the app tries an online translation service. Disable Chinese-to-English translation in Create to skip that service.
-- **Workflows and models** can be explored through templates, JSON imports, embedded PNG workflows and the node editor. Model management handles local files. Install remote weights on the server and select available loader options in Create.
-- **Canvas and Gallery** organize assets, link generation nodes and archive local outputs to Obsidian. Video thumbnails and subtitle processing require FFmpeg on your local PATH.
-- **Production tools** split scripts into shots, queue batches, check prompts and export subtitles and edit lists.
+- 👤 **Characters** — lock strings, reference images and **character LoRA binding** (auto-injected into image workflows, strength adjustable); ControlNet plan notes per character
+- 🖼️ **Gallery** — live masonry, hover video preview, batch archive/delete, PNG parameter parsing, folder filters
+- 🧩 **Infinite Canvas** (`0`) — arrange gallery assets, text, images, video, audio and generation nodes. Pan, zoom, connect nodes and select groups. Boards are saved locally in `data/canvas.json`.
+
+### Workflows, models and jobs
+
+- 📚 **Templates** — preview official ComfyUI templates, load them into the editor, expand supported single-level subgraphs such as SCAIL-2 and check for missing local models.
+- 🔧 **Workflow editor** — drag, link, snap and validate nodes. Import UI or API JSON, extract workflows from PNGs or upload media next to file inputs.
+- ⬢ **Models** — preset suites (SCAIL-2, MiniMax H3, MOSS-Image, FLUX 3 Klein) with **one-click resumable downloads** and live progress; browse local model dirs by category with search; opening a template that needs missing models offers a one-jump download
+- 📋 **Runs** — queue, progress, ETA, one-click retry, GPU time ledger
+- ☁️ **Cloud GPU** — switch targets in Create and download remote results in Runs. Model downloads go to the local machine. Install remote weights separately.
+
+### Storyboards and video production
+
+- 🎬 **Shot queue** — split episodes into shots, set priorities and submit batches. Continue from a previous shot’s last frame, anchor both ends with H3 FL2V or use up to nine image and three audio references.
+- 🔍 **Preflight** — check prompt structure, shot feasibility, frame dimensions and similarity. Review shots with an optional vision model, compare color and grayscale palettes and align edits to the soundtrack BPM.
+- 🎞️ **Finishing** — manage scenes and audio, assemble vertical 9:16 episodes, mix music, burn subtitles, export SRT files and edit lists, and review batch and episode statistics. Local media processing and video thumbnails require FFmpeg.
+
+### Desktop tools and automation
+
+- 🚀 **Launcher** — save and test local and remote endpoints. Local mode adds start, stop, updates, model and custom node inventories, diagnostics and logs.
+- 🗂️ **Knowledge** — Obsidian archiving, stats, graph view, full-text search
+- 🤖 **Assistant** — natural-language control with multi-step actions; deterministic local entity resolution (typo-tolerant) runs before the LLM, `@` binds a workflow / character / style by explicit ID, multi-step plans resume from a breakpoint, and gallery adoption signals are recorded for style/quality analytics
+- 🖥️ **Desktop and help** — use the system tray, switch between Chinese and English, search bilingual help and check queue and hardware readings in the status bar. The MCP integration below supports status checks and generation.
 
 ## Screenshots
 
