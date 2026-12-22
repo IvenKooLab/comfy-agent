@@ -101,6 +101,14 @@ async function renderHistory() {
     const outs = (h.outputs || []).map((o) => {
       const rel = (o.subfolder ? o.subfolder + "/" : "") + o.filename;
       const qs = `filename=${encodeURIComponent(o.filename)}&subfolder=${encodeURIComponent(o.subfolder)}&type=${o.type}`;
+      if (r.remote_gpu) {
+        const url = "/api/comfyview?" + qs;
+        const label = esc(o.filename);
+        const preview = /\.(png|jpe?g|webp|gif)$/i.test(o.filename)
+          ? `<img src="${esc(url)}" loading="lazy" title="${label}" data-full="${esc(url)}">`
+          : `<a target="_blank" rel="noopener" href="${esc(url)}">${label}</a>`;
+        return preview + `<a href="${esc(url)}&amp;download=1" download>${t("gpu.download")}</a>`;
+      }
       const src = o.type === "output" ? mediaUrl(rel) : "/api/comfyview?" + qs;
       const tSrc = (o.type === "output" && /\.(mp4|webm|gif|mov|mkv)$/i.test(o.filename)) ? mediaUrl(rel, { thumb: "1" }) : src;
       return `<img src="${tSrc}" loading="lazy" title="${esc(o.filename)}" data-full="${src}">`;

@@ -45,7 +45,7 @@ export function initLauncher() {
     $("#lc-py").value = r.settings.comfy_python || "";
     $("#lc-args").value = r.settings.comfy_launch_args || "";
   });
-  poll();
+  initGPU();
   loadLog();
   // 页面可见时轮询
   new MutationObserver(() => {
@@ -56,8 +56,9 @@ export function initLauncher() {
 }
 
 async function poll() {
+  if (cloudActive()) return;
   const r = await api("/api/launcher/info");
-  if (!r.ok) return;
+  if (!r.ok || cloudActive()) return;
   const badge = $("#lc-state");
   badge.textContent = r.running ? tf("lc.running", r.port) : t("lc.stopped");
   badge.style.color = r.running ? "var(--ok)" : "var(--text-3)";
@@ -136,4 +137,82 @@ async function doUpdate() {
   } else {
     info.innerHTML = "" + (r.msg || r.error);
   }
+}
+
+let activeGPU, revision = 0;
+const cloudActive = () => document.body.classList.contains("cloud-gpu");
+function gpuStatus(message) {
+  document.querySelectorAll(".gpu-status").forEach(el => el.textContent = message);
+  if (cloudActive()) $("#lc-state").textContent = message;
+}
+function profile(cloud) {
+  return cloud ? activeGPU.cloud_comfy_url || "" : activeGPU.local_comfy_url || "http://127.0.0.1:8188";
+}
+function editProfile(cloud) {
+  $("#view-launcher .gpu-choice").value = cloud ? "cloud" : "local";
+  $("#gpu-url").value = profile(cloud);
+  $("#gpu-note").textContent = cloud ? t("gpu.help") : t("gpu.local");
+}
+async function syncGPU() {
+  const token = ++revision;
+  const result = await api("/api/settings");
+  if (!result.ok || token !== revision) return;
+  activeGPU = result.settings;
+  const cloud = !!activeGPU.remote_gpu;
+  activeGPU[cloud ? "cloud_comfy_url" : "local_comfy_url"] = activeGPU.comfy_url;
+  document.body.classList.toggle("cloud-gpu", cloud);
+  document.body.dataset.endpoint = activeGPU.comfy_url.replace(/\/+$/, "");
+  $("#view-create .gpu-choice").value = cloud ? "cloud" : "local";
+  editProfile(cloud);
+  $("#s-gpu").value = cloud ? "cloud" : "local";
+  $("#s-comfy").value = activeGPU.comfy_url;
+  $("#s-comfy").dataset.local = profile(false);
+  $("#s-comfy").dataset.cloud = profile(true);
+  $("#gpu-help").hidden = !cloud;
+  $("#s-watchdog").disabled = $("#s-autorequeue").disabled = cloud;
+  window.dispatchEvent(new CustomEvent("gpu-target", {detail:{}}));
+  gpuStatus(t("status.detecting"));
+  if (!cloud) poll();
+  const st = await api("/api/status");
+  if (token !== revision) return;
+  gpuStatus(st.system_stats?.devices?.[0]?.name || t(st.comfy_online ? "status.online" : "status.offline"));
+  if (!st.comfy_online) return;
+  const models = await api("/api/gpu/models");
+  if (token === revision && models.target === document.body.dataset.endpoint)
+    window.dispatchEvent(new CustomEvent("gpu-target", {detail:models.loaders}));
+}
+async function connectGPU(cloud, url) {
+  const fields = document.querySelectorAll(".gpu-choice,#gpu-connect");
+  fields.forEach(el => el.disabled = true);
+  delete document.body.dataset.endpoint;
+  try {
+    const r = await api("/api/settings", {method:"POST",body:{remote_gpu:cloud,comfy_url:url}});
+    if (!r.ok) toast(r.error, "err");
+    await syncGPU();
+  } finally {
+    fields.forEach(el => el.disabled = false);
+  }
+}
+function initGPU() {
+  $("#view-launcher .gpu-choice").onchange = e => editProfile(e.target.value === "cloud");
+  $("#view-create .gpu-choice").onchange = e => {
+    const cloud = e.target.value === "cloud";
+    if (!activeGPU || !profile(cloud)) {
+      e.target.value = cloudActive() ? "cloud" : "local";
+      location.hash = "#launcher";
+      if (activeGPU) editProfile(cloud);
+      $("#gpu-url").focus();
+      return;
+    }
+    connectGPU(cloud, profile(cloud));
+  };
+  $("#gpu-connect").onclick = () => connectGPU($("#view-launcher .gpu-choice").value === "cloud", $("#gpu-url").value.trim());
+  $("#gpu-test").onclick = async () => {
+    const note = $("#gpu-note");
+    note.textContent = t("st.testing");
+    const r = await api("/api/comfy/test", {method:"POST",body:{comfy_url:$("#gpu-url").value.trim()}});
+    note.textContent = r.system_stats?.devices?.[0]?.name || r.error || t(r.ok ? "status.online" : "status.offline");
+  };
+  window.addEventListener("gpu-settings", syncGPU);
+  syncGPU();
 }

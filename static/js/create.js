@@ -186,7 +186,7 @@ function applyMode() {
   }
   // 工作流过滤 + 尺寸显隐 + 预估提示
   const sel = $("#c-wf");
-  sel.addEventListener("change", updateHint);
+  sel.oninput = updateHint;
   const fits = workflows.filter((w) => mode === "video"
     ? /H3/.test(w.name) : !/H3/.test(w.name));
   sel.innerHTML = "";
@@ -196,11 +196,13 @@ function applyMode() {
     o.textContent = wfLabel(wf);
     sel.appendChild(o);
   }
-  const remembered = loadParams()["wf_" + mode];
+  const key = (document.body.classList.contains("cloud-gpu") ? "cloud_" : "") + "wf_" + mode;
+  const remembered = loadParams()[key];
   sel.value = remembered && fits.find((w) => (w.id || w.name) === remembered)
     ? remembered : (mode === "video" ? "h3-t2v" : "builtin-flux");
   if (!sel.value) sel.selectedIndex = 0;
-  sel.onchange = () => saveParams({ ["wf_" + mode]: sel.value });
+  sel.onchange = () => { saveParams({ [key]: sel.value }); renderModels(); };
+  renderModels();
   $("#c-size-box").style.display = mode === "video" ? "none" : "";
   updateHint();  // 按当前选中工作流显示预估（无 est_min 时自动回落静态文案）
 }
@@ -213,12 +215,18 @@ async function loadWorkflows() {
 }
 
 async function create() {
+  const target = document.body.dataset.endpoint;
+  if (!target) return toast(t("gpu.changed"), "err");
   const promptText = $("#c-prompt").value.trim();
   if (!promptText) { toast(t("err.no.prompt"), "err"); $("#c-prompt").focus(); return; }
   if (mode === "video" && selCount > 2 && !(await uiConfirm(tf("misc.confirm.video.count", selCount, Math.ceil(8.5 * selCount)), { danger: false }))) return;
   const sel = $("#c-wf");
   const wf = workflows.find((w) => (w.id || w.name) === sel.value);
   if (!wf) { toast(t("err.no.workflow"), "err"); return; }
+  const selectedGraph = JSON.parse(JSON.stringify(wf.api));
+  for (const field of $$("#gpu-models select")) {
+    selectedGraph[field.dataset.node].inputs[field.dataset.key] = field.value;
+  }
   // 角色锁定串：追加到描述后一起增强，保证角色一致性
   const charObj = characters.find((c) => c.id === $("#c-char").value);
   const baseText = promptText + (charObj && charObj.lock ? "，" + charObj.lock : "");
@@ -263,21 +271,22 @@ async function create() {
   go.disabled = true; go.querySelector("span").textContent = t("st.submitting");
   try {
     // 角色 LoRA：选中的角色配了 LoRA 时，自动注入/覆盖工作流的 LoRA 节点（ Flux 等生图工作流）
-    let api = wf.api;
+    let graph = selectedGraph;
     if (charObj && charObj.lora) {
-      api = JSON.parse(JSON.stringify(api));
-      const existing = Object.entries(api).find(([, n]) => /LoraLoader/i.test(n.class_type || ""));
+      graph = JSON.parse(JSON.stringify(graph));
+      const existing = Object.entries(graph).find(([, n]) => /LoraLoader/i.test(n.class_type || ""));
       if (existing) {
         existing[1].inputs.lora_name = charObj.lora;
         existing[1].inputs.strength_model = +charObj.lora_strength || 0.8;
         if ("strength_clip" in existing[1].inputs) existing[1].inputs.strength_clip = +charObj.lora_strength || 0.8;
       } else {
-        const srcId = Object.keys(api).find((id) => ["UNETLoader", "CheckpointLoaderSimple"].includes(api[id].class_type));
+        const srcId = Object.keys(graph).find((id) => ["UNETLoader", "CheckpointLoaderSimple"].includes(graph[id].class_type));
         if (srcId) {
           const lid = "char_lora";
-          api[lid] = { class_type: "LoraLoaderModelOnly",
+          graph[lid] = { class_type: "LoraLoaderModelOnly",
             inputs: { lora_name: charObj.lora, strength_model: +charObj.lora_strength || 0.8, model: [srcId, 0] } };
-          for (const n of Object.values(api)) {
+          for (const n of Object.values(graph)) {
+            if (n === graph[lid]) continue;
             for (const v of Object.values(n.inputs || {})) {
               if (Array.isArray(v) && v[0] === srcId && v[1] === 0) { v[0] = lid; v[1] = 0; }
             }
@@ -287,7 +296,7 @@ async function create() {
     }
     const r = await api("/api/prompt", {
       method: "POST",
-      body: { name: t("name.create.prefix") + promptText.slice(0, 16), prompt: api, times: selCount, seed,
+      body: { name: t("name.create.prefix") + promptText.slice(0, 16), prompt: graph, target, times: selCount, seed,
               overrides: { text, ...(hasLatentSize ? { width: w, height: h } : {}) },
               params: styleParams },
     });
@@ -367,4 +376,30 @@ async function loadCharacters() {
   sel.innerHTML = `<option value="">${t("opt.none")}</option>` + characters.map((c) => `<option value="${c.id}">${c.name}</option>`).join("");
   if (keep && characters.find((c) => c.id === keep)) sel.value = keep;
   sel.onchange = () => saveParams({ char: sel.value });
+}
+
+let loaders = {};
+window.addEventListener("gpu-target", e => {
+  loaders = e.detail;
+  applyMode();
+});
+function renderModels() {
+  const box = $("#gpu-models");
+  box.replaceChildren();
+  const wf = workflows.find(w => (w.id || w.name) === $("#c-wf").value);
+  for (const [id, node] of Object.entries(wf?.api || {})) {
+    for (const [key, value] of Object.entries(node.inputs || {})) {
+      const names = loaders[node.class_type]?.[key];
+      if (!names?.length || typeof value !== "string") continue;
+      const select = document.createElement("select");
+      select.className = "input";
+      select.dataset.node = id;
+      select.dataset.key = key;
+      select.setAttribute("aria-label", node.class_type + " " + key);
+      if (!names.includes(value)) select.add(new Option("⚠ " + value, value));
+      for (const name of names) select.add(new Option(name, name));
+      select.value = value;
+      box.append(select);
+    }
+  }
 }

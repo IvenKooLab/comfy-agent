@@ -18,6 +18,7 @@ import re
 import shlex
 import shutil
 import socket
+import ssl
 import struct
 import subprocess
 import sys
@@ -327,6 +328,12 @@ def safe_name(name):
 
 # ---------------------------------------------------------------- ComfyUI client
 
+def remote_mode():
+    return bool(SETTINGS and (SETTINGS.get("remote_gpu") or
+        urllib.parse.urlsplit(SETTINGS.get("comfy_url", "")).hostname not in
+        (None, "localhost", "127.0.0.1", "::1")))
+
+
 class ComfyClient:
     """HTTP 客户端 + 便携 WebSocket 客户端（标准库实现）。"""
 
@@ -351,6 +358,8 @@ class ComfyClient:
     def probe(self):
         try:
             st = self.http("/system_stats", timeout=4)
+            if not isinstance(st, dict):
+                return None
             self.online = True
             return st
         except Exception:
@@ -380,7 +389,8 @@ class MiniWS:
         path = u.path + ("?" + u.query if u.query else "")
         key = base64.b64encode(os.urandom(16)).decode()
         self.sock = socket.create_connection((host, port), timeout=10)
-        self.sock.settimeout(None)
+        if u.scheme == "wss":
+            self.sock = ssl.create_default_context().wrap_socket(self.sock, server_hostname=host)
         req = (f"GET {path} HTTP/1.1\r\nHost: {host}:{port}\r\nUpgrade: websocket\r\n"
                f"Connection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n")
         self.sock.sendall(req.encode())
@@ -393,6 +403,7 @@ class MiniWS:
         head, _, rest = buf.partition(b"\r\n\r\n")
         if b"101" not in head.split(b"\r\n")[0]:
             raise ConnectionError("ws handshake rejected: " + head[:120].decode("utf-8", "ignore"))
+        self.sock.settimeout(None)
         self.alive = True
         self._leftover = rest
 
@@ -2251,10 +2262,11 @@ AGENT_HELP = ("我可以：\n"
 
 # ---------------------------------------------------------------- prompt submit
 
-def submit_workflow(wf, times=1, seed=None, overrides=None, params=None):
+def submit_workflow(wf, times=1, seed=None, overrides=None, params=None, client=None):
     """提交工作流到 ComfyUI，返回 {ok, msg, prompt_ids}。支持批量变 seed、参数覆盖与风格参数。"""
     if COMFY.probe() is None:
         return {"ok": False, "error": "ComfyUI 未启动。请到「启动器」页一键启动后再生成。"}
+    client = client or COMFY
     api = json.loads(json.dumps(wf.get("api", {})))  # deep copy
     if not api:
         return {"ok": False, "msg": "工作流为空"}
@@ -2336,7 +2348,7 @@ def submit_workflow(wf, times=1, seed=None, overrides=None, params=None):
                 nid, k = seed_nodes[0]
                 api[nid]["inputs"][k] = use_seed
             body = {"prompt": api, "client_id": SETTINGS["client_id"]}
-            r = COMFY.http("/prompt", payload=body, timeout=30)
+            r = client.http("/prompt", payload=body, timeout=30)
             if "prompt_id" not in r:
                 return {"ok": False, "msg": "提交被拒绝：" + json.dumps(r, ensure_ascii=False)[:400]}
             pid = r["prompt_id"]
@@ -2373,6 +2385,8 @@ def comfy_running():
 
 
 def comfy_stop():
+    if remote_mode():
+        return {"ok": False, "error": "远程模式请在云端管理 ComfyUI / Manage ComfyUI on the remote host"}
     """只杀监听 ComfyUI 端口的那个 PID（/T 连子进程），绝不波及其他进程。"""
     port = str(_comfy_port())
     r = subprocess.run(["netstat", "-ano", "-p", "tcp"], capture_output=True, text=True,
@@ -2391,6 +2405,8 @@ def comfy_stop():
 
 
 def comfy_launch():
+    if remote_mode():
+        return {"ok": False, "error": "远程模式请在云端管理 ComfyUI / Manage ComfyUI on the remote host"}
     if comfy_running():
         return {"ok": False, "msg": "ComfyUI 已在运行，无需重复启动"}
     exe = SETTINGS.get("comfy_python", "")
@@ -2534,6 +2550,8 @@ def comfy_check_remote():
 
 
 def comfy_do_update():
+    if remote_mode():
+        return {"ok": False, "error": "远程模式请在云端管理 ComfyUI / Manage ComfyUI on the remote host"}
     """一键更新：stash 本地改动 → ff-only pull → 恢复改动。"""
     info = comfy_git_info()
     if not info.get("git"):
@@ -2626,6 +2644,9 @@ def watchdog_loop():
     startup_probed = False
     while True:
         time.sleep(8)
+        if remote_mode():
+            _watch["last_online"] = None
+            continue
         try:
             online = COMFY.probe() is not None
         except Exception:
@@ -2660,7 +2681,7 @@ def watchdog_loop():
                                 break
                         except Exception:
                             pass
-                    if SETTINGS.get("comfy_autorequeue", True):
+                    if not remote_mode() and SETTINGS.get("comfy_autorequeue", True):
                         try:
                             n = resume_stale_runs()
                             HUB.publish({"type": "watchdog", "data": {"phase": "resumed", "count": n}})
@@ -2725,6 +2746,18 @@ def copy_to_input(src_rel, tag="frame"):
     full = resolve_media(src_rel)
     if not full or not os.path.isfile(full):
         return None
+    if remote_mode():
+        boundary = uuid.uuid4().hex
+        name = uuid.uuid4().hex + os.path.splitext(full)[1].lower()
+        header = (f'--{boundary}\r\nContent-Disposition: form-data; name="image"; '
+                  f'filename="{name}"\r\nContent-Type: application/octet-stream\r\n\r\n')
+        with open(full, "rb") as f:
+            data = header.encode() + f.read() + f"\r\n--{boundary}--\r\n".encode()
+        req = urllib.request.Request(COMFY.base + "/upload/image", data=data,
+            headers={"Content-Type": "multipart/form-data; boundary=" + boundary})
+        with urllib.request.urlopen(req, timeout=600) as response:
+            result = json.load(response)
+        return "/".join(filter(None, [result.get("subfolder"), result["name"]]))
     cdir = SETTINGS.get("comfy_dir", "")
     input_dir = os.path.join(cdir, "input")
     if not os.path.isdir(input_dir):
@@ -3990,9 +4023,28 @@ class Handler(BaseHTTPRequestHandler):
             s.pop("llm_key", None)
             s.pop("gitee_token", None)
             s.pop("client_id", None)
+            s["remote_gpu"] = remote_mode()
             return self.send_json({"ok": True, "settings": s})
+        if path in ("/api/settings", "/api/comfy/test") and method == "POST":
+            try:
+                url = body.get("comfy_url", SETTINGS["comfy_url"]).strip().rstrip("/")
+                parsed = urllib.parse.urlsplit(url)
+                if (parsed.scheme not in ("http", "https") or not parsed.hostname or
+                        parsed.username is not None or parsed.query or parsed.fragment or parsed.port == 0):
+                    raise ValueError
+            except (AttributeError, ValueError):
+                return self.send_json({"ok": False, "error": "请输入 HTTP(S) 服务地址 / Invalid ComfyUI URL"}, 400)
+            if path == "/api/comfy/test":
+                stats = ComfyClient(url).probe()
+                valid = isinstance(stats, dict) and isinstance(stats.get("devices"), list)
+                return self.send_json({"ok": valid, "comfy_online": valid, "system_stats": stats if valid else None})
+            body["comfy_url"] = url
         if path == "/api/settings" and method == "POST":
             # gitee_repo/gitee_token 内置不外露；zhipu_key/llm_key/gitee_token 走下方专用分支
+            if "remote_gpu" in body:
+                SETTINGS["cloud_comfy_url" if remote_mode() else "local_comfy_url"] = SETTINGS["comfy_url"]
+                SETTINGS["remote_gpu"] = bool(body["remote_gpu"]) or parsed.hostname not in ("localhost", "127.0.0.1", "::1")
+                SETTINGS["cloud_comfy_url" if SETTINGS["remote_gpu"] else "local_comfy_url"] = url
             for k in ("port", "comfy_url", "output_dir", "vault_path",
                       "comfy_dir", "comfy_python", "comfy_launch_args",
                       "llm_provider", "llm_base_url", "llm_model",
@@ -4058,27 +4110,59 @@ class Handler(BaseHTTPRequestHandler):
                             "completed": status.get("completed"), "outputs": outputs,
                             "name": runs.get(pid, {}).get("name", "")})
             out.sort(key=lambda x: runs.get(x["prompt_id"], {}).get("submitted", ""), reverse=True)
-            return self.send_json({"ok": True, "history": out})
+            return self.send_json({"ok": True, "history": out, "remote_gpu": remote_mode()})
         if path == "/api/object_info":
             return self.send_json({"ok": True, "object_info": COMFY.object_info()})
         if path == "/api/comfyview":
-            qs = "&".join(f"{k}={urllib.parse.quote(v)}" for k, v in q.items())
+            qs = urllib.parse.urlencode({k: q[k] for k in ("filename", "subfolder", "type") if k in q})
+            req = urllib.request.Request(COMFY.base + "/view?" + qs)
+            if self.headers.get("Range"):
+                req.add_header("Range", self.headers["Range"])
             try:
-                with urllib.request.urlopen(COMFY.base + "/view?" + qs, timeout=30) as r:
-                    data = r.read()
-                    self.send_response(200)
-                    self.send_header("Content-Type", r.headers.get("Content-Type", "application/octet-stream"))
-                    self.send_header("Content-Length", str(len(data)))
+                with urllib.request.urlopen(req, timeout=120) as r:
+                    self.send_response(r.status)
+                    for key in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"):
+                        if key in r.headers:
+                            self.send_header(key, r.headers[key])
+                    if "Content-Length" not in r.headers:
+                        self.close_connection = True
+                        self.send_header("Connection", "close")
+                    if q.get("download"):
+                        self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" +
+                                         urllib.parse.quote(q.get("filename", "output"), safe=""))
+                    self.send_header("Cache-Control", "no-store")
                     self.end_headers()
-                    self.wfile.write(data)
+                    try:
+                        shutil.copyfileobj(r, self.wfile, 256 * 1024)
+                    except (OSError, EOFError):
+                        self.close_connection = True
                     return
             except Exception as e:
                 return self.send_json({"ok": False, "error": str(e)}, 502)
 
         # ---- 提交/控制
+        if path == "/api/gpu/models":
+            client = COMFY
+            loaders = {}
+            for name, node in client.object_info().items():
+                for spec in node.get("input", {}).values():
+                    if not isinstance(spec, dict):
+                        continue
+                    for key in ("ckpt_name", "unet_name", "model_name"):
+                        field = spec.get(key)
+                        if not isinstance(field, list) or not field:
+                            continue
+                        choices = field[0] if isinstance(field[0], list) else (
+                            field[1].get("options") if len(field) > 1 and isinstance(field[1], dict) else None)
+                        if isinstance(choices, list) and all(isinstance(x, str) for x in choices):
+                            loaders.setdefault(name, {})[key] = choices
+            return self.send_json({"ok": True, "target": client.base, "loaders": loaders})
         if path == "/api/prompt" and method == "POST":
             wf = {"name": body.get("name") or "未命名", "api": body.get("prompt") or body.get("api")}
-            res = submit_workflow(wf, times=int(body.get("times", 1) or 1),
+            client = COMFY
+            if "target" in body and body["target"] != client.base:
+                return self.send_json({"ok": False, "error": "GPU changed, refresh and retry"}, 409)
+            res = submit_workflow(wf, client=client, times=int(body.get("times", 1) or 1),
                                   seed=body.get("seed"), overrides=body.get("overrides"),
                                   params=body.get("params"))
             if body.get("reason") == "rerun" and res.get("ok"):

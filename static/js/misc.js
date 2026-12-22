@@ -523,9 +523,19 @@ function initSettings() {
     const repo = r.ok ? r.settings.gitee_repo : "";
     window.open(`https://gitee.com/${repo || "gu-dongwei/comfy-agent"}/releases`, "_blank");
   });
+  $("#s-gpu").addEventListener("change", () => {
+    const cloud = $("#s-gpu").value === "cloud";
+    const field = $("#s-comfy");
+    field.dataset[cloud ? "local" : "cloud"] = field.value.trim();
+    field.value = field.dataset[cloud ? "cloud" : "local"] || "";
+    $("#gpu-help").hidden = !cloud;
+    $("#s-watchdog").disabled = $("#s-autorequeue").disabled = cloud;
+    $("#s-msg").textContent = "";
+  });
   $("#s-save").addEventListener("click", async () => {
     const body = {
       comfy_url: $("#s-comfy").value.trim(),
+      remote_gpu: $("#s-gpu").value === "cloud",
       output_dir: $("#s-output").value.trim(),
       vault_path: $("#s-vault").value.trim(),
       port: parseInt($("#s-port").value) || 8190,
@@ -540,12 +550,13 @@ function initSettings() {
     };
     if ($("#s-llm-key").value.trim()) body.llm_key = $("#s-llm-key").value.trim();
     const r = await api("/api/settings", { method: "POST", body });
+    if (r.ok) window.dispatchEvent(new Event("gpu-settings"));
     $("#s-msg").textContent = r.ok ? r.msg : r.error;
     toast(r.ok ? t("toast.lang.saved") : r.error, r.ok ? "ok" : "err");
   });
   $("#s-test").addEventListener("click", async () => {
     $("#s-msg").textContent = t("st.testing");
-    const st = await api("/api/status");
+    const st = await api("/api/comfy/test", { method: "POST", body: { comfy_url: $("#s-comfy").value.trim() } });
     const dev = (st.system_stats?.devices || [])[0];
     $("#s-msg").textContent = st.comfy_online
       ? tf("set.test.ok", dev?.name || "?", Math.round((dev?.vram_total || 0) / 1048576))
@@ -564,6 +575,11 @@ async function loadForm() {
   const r = await api("/api/settings");
   if (!r.ok) return;
   const s = r.settings;
+  $("#s-gpu").value = s.remote_gpu ? "cloud" : "local";
+  $("#gpu-help").hidden = !s.remote_gpu;
+  $("#s-watchdog").disabled = $("#s-autorequeue").disabled = !!s.remote_gpu;
+  $("#s-comfy").dataset.local = s.local_comfy_url || "http://127.0.0.1:8188";
+  $("#s-comfy").dataset.cloud = s.cloud_comfy_url || "";
   $("#s-comfy").value = s.comfy_url || "";
   $("#s-output").value = s.output_dir || "";
   $("#s-vault").value = s.vault_path || "";

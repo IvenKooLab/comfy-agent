@@ -161,6 +161,13 @@ const I18N = {
   "agent.plan.done": ["计划完成 %n/%m 步", "Plan finished %n/%m steps"],
 
   "settings.title": ["设置", "Settings"],
+  "gpu.connect": ["保存并切换", "Save and switch"],
+  "gpu.changed": ["运行位置已变化，请重新选择后提交", "Target changed. Select it again before submitting."],
+  "gpu.mode": ["运行位置", "Run on"],
+  "gpu.local": ["本机", "Local computer"],
+  "gpu.cloud": ["云端 / 远程 GPU", "Cloud / remote GPU"],
+  "gpu.help": ["先在云端启动 ComfyUI，填入 HTTPS 或 SSH 隧道地址。参考素材会上传，成片在任务记录下载。本机模型库和画廊不会同步。", "Start ComfyUI remotely and enter its HTTPS or SSH tunnel URL. Inputs are uploaded. Download results from Runs. Local models and gallery stay on this computer."],
+  "gpu.download": ["下载", "Download"],
   "settings.comfy": ["ComfyUI 地址", "ComfyUI URL"],
   "settings.output": ["成果目录（output）", "Outputs folder"],
   "settings.vault": ["Obsidian 库路径（vault）", "Obsidian vault path"],

@@ -49,7 +49,8 @@
           <button id="c-offline-launch" class="btn primary" data-i18n="create.offline.launch">一键启动 ComfyUI</button>
         </div>
         <h1 class="create-title" data-i18n-html="create.title.html">今天想<em>创作</em>什么？</h1>
-        <div class="create-sub" data-i18n="create.sub">本地 ComfyUI · 生成全程在你的显卡上进行</div>
+        <div class="gpu-bar"><select class="input gpu-choice" aria-label="GPU"><option value="local" data-i18n="gpu.local">本机</option><option value="cloud" data-i18n="gpu.cloud">云端 / 远程 GPU</option></select><span class="gpu-status muted" role="status"></span><a href="#launcher" data-i18n="nav.launcher">启动器</a></div>
+        <div class="gpu-bar" id="gpu-models"></div>
         <div class="mode-tabs" id="c-mode">
           <button class="seg-btn active" data-mode="image"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="9" cy="9" r="2"/><path d="M21 15.5 16 10.5 6 21"/></svg> <span data-i18n="create.mode.image">图像生成</span></button>
           <button class="seg-btn" data-mode="video"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/></svg> <span data-i18n="create.mode.video">视频生成</span></button>
@@ -377,6 +378,12 @@
           <button id="lc-stop" class="btn danger ghost" data-i18n="launcher.stop"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg> 停止</button>
         </div>
       </header>
+      <div class="card pad" style="margin-bottom:16px"><div class="gpu-bar"><select class="input gpu-choice" aria-label="GPU"><option value="local" data-i18n="gpu.local">本机</option><option value="cloud" data-i18n="gpu.cloud">云端 / 远程 GPU</option></select><span class="gpu-status muted" role="status"></span></div>
+        <div class="row" style="flex-wrap:wrap"><input class="input" style="flex:1;min-width:220px" id="gpu-url" aria-label="ComfyUI URL" placeholder="https://… / http://127.0.0.1:18188">
+        <button class="btn" id="gpu-test" data-i18n="settings.test">测试连接</button>
+        <button class="btn primary" id="gpu-connect" data-i18n="gpu.connect">保存并切换</button></div>
+        <p class="muted" id="gpu-note"></p></div>
+      <div id="local-tools">
       <div class="card pad" style="margin-bottom:12px">
         <div class="row" style="justify-content:space-between;margin-bottom:10px;flex-wrap:wrap">
           <h3 style="font-size:13px" data-i18n="cv.maint">ComfyUI 版本维护</h3>
@@ -412,6 +419,7 @@
       <div id="lc-models"></div>
       <h3 class="sec-title" data-i18n="launcher.nodes">自定义节点</h3>
       <div class="card pad" id="lc-nodes"></div>
+      </div>
     </section>
 
     <!-- ============ 模型管理 ============ -->
@@ -515,6 +523,8 @@
       <header class="page-head"><h1 data-i18n="settings.title">设置</h1></header>
       <div class="card pad form collapsible" data-fold="conn">
         <h3 style="font-size:13px;margin-bottom:10px" data-i18n="set.grp.conn">连接与目录</h3>
+        <label><span data-i18n="gpu.mode">运行位置</span><select class="input" id="s-gpu"><option value="local" data-i18n="gpu.local">本机</option><option value="cloud" data-i18n="gpu.cloud">云端 / 远程 GPU</option></select></label>
+        <p class="muted" id="gpu-help" hidden data-i18n="gpu.help">先在云端启动 ComfyUI，填入 HTTPS 或 SSH 隧道地址。参考素材会上传，成片在任务记录下载。本机模型库和画廊不会同步。</p>
         <label><span data-i18n="settings.comfy">ComfyUI 地址</span><input id="s-comfy" class="input"></label>
         <label><span data-i18n="settings.output">成果目录（output）</span><input id="s-output" class="input"></label>
         <label><span data-i18n="settings.vault">Obsidian 库路径（vault）</span><input id="s-vault" class="input"></label>
