@@ -15,6 +15,8 @@ English | [简体中文](README.md)
 
 One native window that runs your local ComfyUI end to end: prompt-to-image/video creation, a gallery, a visual workflow editor, 600+ official templates, a model manager with resumable downloads, batch pipelines for episodic video, and an MCP server so external agents can drive it too.
 
+**Cloud GPU** · In Launcher, test and save a running ComfyUI endpoint over HTTPS or an SSH tunnel. Switch targets and models in Create. The target applies across the app. Selected inputs are uploaded. Download outputs from Runs and shut down the instance through your provider.
+
 ## Highlights
 
 - 🖥️ **Real desktop app** — double-click the exe: native window + system tray. Closing the window minimizes it; single instance; no console box
