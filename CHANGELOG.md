@@ -1,5 +1,19 @@
 # Changelog
 
+## 未发布（Unreleased）
+
+### 画布生成升级与离线文档中心
+
+- **无限画布生成升级**：生成节点支持独立选择本机/云端 GPU 与模型，可连入文本、最多 9 张参考图或视频节点（自动抽尾帧续拍），按任务 ID 与目标地址异步轮询回填产出并下载云端结果；双击空白弹出节点添加菜单，补充空态提示、智能空位排布与 `sendBeacon` 离开保存。
+- **离线文档中心与启动器引导**：新增侧栏「文档」页（本机显卡、云端 GPU、SSH 隧道、画布生视频、排查问题 5 章，支持搜索与一键复制 Markdown），启动器按本机/云端模式内联展示步骤卡与快捷入口。
+- **跨平台体验与修复**：中英 README 补充 macOS/Linux 浏览器模式启动说明；修复 `/api/video/last_frame` 真尾帧提取与非 Windows `creationflags` 兼容性、画布节点菜单与 `#board-fit` ID 冲突、以及 `/api/gpu/models` 未配置目标的 400 错误返回。
+
+### Canvas generation & offline Docs
+
+- **Canvas generation upgrades**: Generation nodes can choose local or cloud GPUs and models independently, accept linked text, up to 9 reference images, or a video’s last frame, and poll results back onto the board (downloading cloud outputs locally). Added double-click node menu, empty-board hint, non-overlapping placement, and `sendBeacon` save on unload.
+- **Offline Docs & Launcher guide**: Added the built-in **Docs** view (local/cloud setup, SSH tunnels, canvas video generation, and troubleshooting with search and Copy Markdown) and inline step-by-step cards in Launcher.
+- **Cross-platform & fixes**: Documented browser mode for macOS/Linux in both READMEs; fixed `/api/video/last_frame` on non-Windows hosts, canvas menu/fit-button bugs, and 400 error handling for unconfigured targets in `/api/gpu/models`.
+
 ## v1.11.0
 
 ### 本机与云端 GPU

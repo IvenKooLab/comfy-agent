@@ -4,10 +4,10 @@
 
 [![Release](https://img.shields.io/github/v/release/IvenKooLab/comfy-agent)](https://github.com/IvenKooLab/comfy-agent/releases)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows-blue)](#快速开始)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)](#快速开始)
 [![comfy-agent](https://img.shields.io/badge/featured_in-awesome--alternative--uis--for--comfyui-8A2BE2?logo=githubsponsors&logoColor=white)](https://github.com/light-and-ray/awesome-alternative-uis-for-comfyui#-comfyagent)
 
-ComfyAgent 是 Windows 上的 ComfyUI 创作台。你可以在同一个窗口里写提示词、选择工作流、提交任务和查看成片。生成任务由你连接的 ComfyUI 执行，可以用本机显卡，也可以用云端 GPU。
+ComfyAgent 是支持浏览器和 Windows 桌面端的 ComfyUI 创作台。你可以在同一个窗口里写提示词、选择工作流、提交任务和查看成片。生成任务由你连接的 ComfyUI 执行，可以用本机显卡，也可以用云端 GPU。
 
 [下载 Windows 版](https://github.com/IvenKooLab/comfy-agent/releases/latest/download/ComfyAgent-win64.zip) · [更新日志](CHANGELOG.md) · [报告问题](https://github.com/IvenKooLab/comfy-agent/issues)
 
@@ -15,17 +15,23 @@ ComfyAgent 是 Windows 上的 ComfyUI 创作台。你可以在同一个窗口里
 
 ## 快速开始
 
-1. 完整解压 Windows 压缩包，运行 `ComfyAgent.exe`。桌面窗口依赖 WebView2。压缩包附带工作流示例，ComfyUI、模型权重和自定义节点需另行安装在执行任务的机器上。
-2. 打开**启动器**，按下表选择运行位置，测试连接后保存。
-3. 在**创作**页选择图片或视频、工作流和模型，输入提示词并生成。先用目标机器上已经跑通过的工作流试一次。
-4. 在**任务**页查看进度和结果。远程成片需要手动下载，本机画廊只扫描设置中的输出目录。
+**先选一种方式打开 ComfyAgent。** 用云端 GPU 时，只需在云端安装 ComfyUI、模型权重和自定义节点。本机没有独立显卡也能创作。
+
+- **Windows x64 桌面版** · 完整解压 [Windows 压缩包](https://github.com/IvenKooLab/comfy-agent/releases/latest/download/ComfyAgent-win64.zip)，运行 `ComfyAgent.exe`。桌面窗口需要 WebView2。
+- **浏览器版** · 适用于 macOS（含 Apple 芯片）、Linux 和其他能运行 Python 的 ARM 设备。安装 Python 3.13，解压[源码包](https://github.com/IvenKooLab/comfy-agent/archive/refs/heads/main.zip)，在包含 `server.py` 的目录打开终端，运行 `python3 server.py --open`，使用期间保持终端开启。若浏览器没有自动打开，访问[本机创作台](http://127.0.0.1:8190)，端口以终端输出为准。
+
+**连接 ComfyUI，生成第一份作品**
+
+1. 打开**启动器**，按下表选择本机或云端，填写 ComfyUI 地址，测试成功后点**保存并切换**。只有 SSH 登录信息时，打开**文档 → SSH 隧道与端口**查看示例。
+2. 在**创作**页选择图片或视频，选一个已在目标机器上跑通的工作流和对应模型，输入提示词并生成。
+3. 在**任务**页查看进度并下载远程成片。**画廊**只扫描设置中的本机输出目录。
 
 | 运行位置 | 如何连接 | 如何停止 |
 | --- | --- | --- |
 | 本机 | 默认地址为 `http://127.0.0.1:8188`。如需从启动器启动，先填好 ComfyUI 目录和 Python 路径。 | 在启动器停止本机服务。 |
 | 云端 / 远程 GPU | 先在远端启动 ComfyUI，填写可访问的 HTTPS 地址或 SSH 隧道的本机地址。 | 在云平台控制台关机并确认计费状态。 |
 
-运行位置对整个工作台生效。切换前先等当前任务完成并保存结果。切回本机或关闭桌面窗口不会关闭云主机。远程模式会把任务和选中的参考素材发送到目标机器。
+启动器设置默认运行位置，画布生成节点可单独选择。切换前先等当前任务完成并保存结果。切回本机或关闭桌面窗口不会关闭云主机。远程模式会把任务和选中的参考素材发送到目标机器。
 
 如果远端 ComfyUI 监听 `127.0.0.1:8188`，可在本机终端建立隧道。替换 SSH 端口、用户名和主机名，保持终端开启，在启动器选择云端并填写 `http://127.0.0.1:18188`。
 
@@ -41,7 +47,7 @@ ssh -N -L 127.0.0.1:18188:127.0.0.1:8188 -p 22 user@gpu.example.com
 - **提示词增强**可选用你配置的语言模型，把中文描述改写成英文提示词。未配置密钥或调用失败时，程序会尝试在线翻译。如果不希望提示词交给翻译服务，请关闭创作页的中译英开关。
 - 👤 **角色资产库**：锁定串 + 参考图 + **角色 LoRA 绑定**（生图工作流自动注入，强度可调）+ ControlNet 方案备注
 - 🖼️ **画廊**：实时瀑布流、视频悬浮预览、批量归档/删除、PNG 内嵌参数解析、📁 文件夹筛选
-- 🧩 **无限画布**（快捷键 `0`）把画廊素材、文字、图片、视频、音频和生成节点放在同一块画布上。拖线连接节点，框选整理，平移或缩放查看全局。画布保存在本地 `data/canvas.json`。
+- 🧩 **无限画布**（快捷键 `0`）把画廊素材、文字、图片、视频、音频和生成节点放在同一块画布上。双击空白添加节点，连入文本、参考图或视频尾帧，每个生成节点可独立选择本机/云端 GPU 与模型，出图后自动回填并连线。画布保存在本地 `data/canvas.json`。
 
 ### 工作流、模型与任务
 
@@ -62,7 +68,7 @@ ssh -N -L 127.0.0.1:18188:127.0.0.1:8188 -p 22 user@gpu.example.com
 - 🚀 **启动器**保存本机和远端地址，支持连接测试。本机模式还可启停和更新 ComfyUI、查看模型与自定义节点、诊断环境和读取日志。
 - 🗂️ **知识库**：Obsidian 归档/统计/双链关系图/全库搜索预览
 - 🤖 **助手**：中文指令直达；本机实体确定性解析优先（打错字自动纠错，命不中才调 LLM）、输入 `@` 按显式 ID 绑定工作流/角色/风格跳过猜测、多步动作序列落盘并可断点续跑、画廊采纳信号自动记录用于风格/质量量化
-- 🖥️ **桌面与帮助**支持系统托盘、中英文界面和可搜索的双语帮助。底部状态栏显示队列和可用的硬件指标。外部客户端可通过下方 MCP 接口查询任务和提交生成。
+- 🖥️ **桌面、文档与帮助**支持系统托盘、中英文界面、内置离线**文档中心**（本机/云端连接、SSH 隧道、画布生视频与排障，可搜索并一键复制 Markdown）和双语帮助。底部状态栏显示队列和可用的硬件指标。外部客户端可通过下方 MCP 接口查询任务和提交生成。
 
 ## 界面一览
 
@@ -83,6 +89,10 @@ ssh -N -L 127.0.0.1:18188:127.0.0.1:8188 -p 22 user@gpu.example.com
 **启动器**
 
 [![launcher](docs/thumbs/screenshot-launcher-demo.jpg)](docs/screenshot-launcher-demo.png)
+
+**文档中心**
+
+[![docs](docs/thumbs/screenshot-docs-demo.jpg)](docs/screenshot-docs-demo.png)
 
 **模型管理**
 

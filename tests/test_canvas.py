@@ -110,6 +110,8 @@ class TestSanitizeCanvas(unittest.TestCase):
         node = sanitize_canvas({"nodes": [{
             "id": big, "type": "text", "title": big, "text": big, "prompt": big,
             "path": big, "status": big, "prompt_id": big,
+            "model": big, "endpoint": big,
+            "pending": [big, "p2", "p3", "p4", "p5"],
         }]})["nodes"][0]
         self.assertEqual(len(node["id"]), 64)
         self.assertEqual(len(node["title"]), 120)
@@ -118,7 +120,24 @@ class TestSanitizeCanvas(unittest.TestCase):
         self.assertEqual(len(node["path"]), 600)
         self.assertEqual(len(node["status"]), 40)
         self.assertEqual(len(node["prompt_id"]), 80)
+        self.assertEqual(len(node["model"]), 500)
+        self.assertEqual(len(node["endpoint"]), 500)
+        self.assertEqual(len(node["pending"]), 4)
+        self.assertEqual(len(node["pending"][0]), 80)
         self.assertEqual(len(sanitize_canvas({"updated": big})["updated"]), 40)
+
+    def test_gen_node_target_count_and_flags(self):
+        nodes = sanitize_canvas({"nodes": [
+            {"id": "a", "type": "gen", "target": "cloud", "count": 99, "failed": 1, "pending": ["j1", "j2"]},
+            {"id": "b", "type": "gen", "target": "invalid", "count": -3, "failed": 0, "pending": "bad"},
+            {"id": "c", "type": "gen"},
+        ]})["nodes"]
+        self.assertEqual((nodes[0]["target"], nodes[0]["count"], nodes[0]["failed"], nodes[0]["pending"]),
+                         ("cloud", 4, True, ["j1", "j2"]))
+        self.assertEqual((nodes[1]["target"], nodes[1]["count"], nodes[1]["failed"], nodes[1]["pending"]),
+                         ("local", 1, False, []))
+        self.assertEqual((nodes[2]["target"], nodes[2]["count"], nodes[2]["failed"], nodes[2]["pending"]),
+                         ("local", 1, False, []))
 
 
 if __name__ == "__main__":

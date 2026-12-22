@@ -29,6 +29,7 @@
       <a class="nav-item" data-view="agent" href="#agent"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="txt" data-i18n="nav.agent">助手</span><span class="nav-key">8</span></a>
     </div>
     <div class="nav-foot">
+      <a class="nav-item small" data-view="docs" href="#docs"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h6"/></svg><span class="txt" data-i18n="nav.docs">文档</span></a>
       <a class="nav-item small" data-view="help" href="#help"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.6-3 4"/><path d="M12 17.5h.01"/></svg><span class="txt" data-i18n="nav.help">帮助</span></a>
       <a class="nav-item small" data-view="settings" href="#settings"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/><circle cx="15" cy="6" r="2.2" fill="var(--bg-3)"/><circle cx="8" cy="12" r="2.2" fill="var(--bg-3)"/><circle cx="16" cy="18" r="2.2" fill="var(--bg-3)"/></svg><span class="txt" data-i18n="nav.settings">设置</span></a>
       <a class="nav-item small" id="nav-about" href="javascript:void(0)"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span class="txt" data-i18n="nav.about">关于</span></a>
@@ -198,6 +199,7 @@
       </header>
       <div class="cv-stage" id="cv-stage">
         <div class="cv-viewport" id="cv-viewport">
+          <div id="board-empty" hidden data-i18n="canvas.begin">双击画布，添加生成节点、文本或画廊素材</div>
           <div class="cv-world" id="cv-world">
             <svg class="cv-edges" id="cv-edges"></svg>
             <div class="cv-nodes" id="cv-nodes"></div>
@@ -212,11 +214,11 @@
           <span id="cv-zoom-label" class="cv-zoom-label">100%</span>
           <button id="cv-zoom-out" class="tool" data-i18n-title="cv.zout" title="缩小"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
           <button id="cv-zoom100" class="tool" data-i18n-title="canvas.zoom100" title="100%"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg></button>
-          <button id="cv-fit" class="tool" data-i18n-title="cv.fit" title="适配视图"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+          <button id="board-fit" class="tool" data-i18n-title="cv.fit" title="适配视图"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
           <button id="cv-minimap-btn" class="tool" data-i18n-title="canvas.minimap" title="小地图"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 5h8v6H3zM13 5h8v6h-8zM3 13h8v6H3zM13 13h8v6h-8z"/></svg></button>
         </div>
         <div class="cv-mini" id="cv-mini" hidden><svg id="cv-mini-svg"></svg></div>
-        <div class="cv-hint" data-i18n="canvas.hint">双击空白添加文本 · 滚轮缩放 · 空格/中键拖拽平移 · 框选多选 · Delete 删除 · Ctrl+D 复制</div>
+        <div class="cv-hint" data-i18n="canvas.hint">双击空白添加节点 · 滚轮缩放 · 空格/中键拖拽平移 · 框选多选 · Delete 删除 · Ctrl+D 复制</div>
       </div>
     </section>
 
@@ -382,7 +384,8 @@
         <div class="row" style="flex-wrap:wrap"><input class="input" style="flex:1;min-width:220px" id="gpu-url" aria-label="ComfyUI URL" placeholder="https://… / http://127.0.0.1:18188">
         <button class="btn" id="gpu-test" data-i18n="settings.test">测试连接</button>
         <button class="btn primary" id="gpu-connect" data-i18n="gpu.connect">保存并切换</button></div>
-        <p class="muted" id="gpu-note"></p></div>
+        <p class="muted" role="status" id="gpu-note"></p></div>
+      <div id="gpu-guide" class="card pad"></div>
       <div id="local-tools">
       <div class="card pad" style="margin-bottom:12px">
         <div class="row" style="justify-content:space-between;margin-bottom:10px;flex-wrap:wrap">
@@ -508,6 +511,12 @@
     </section>
 
     <!-- ============ 帮助 ============ -->
+    <section id="view-docs" class="view">
+      <div class="card manual">
+        <div class="manual-index"><h2></h2><input type="search" class="input" id="manual-search"><nav></nav></div>
+        <article tabindex="-1"></article>
+      </div>
+    </section>
     <section id="view-help" class="view">
       <header class="page-head">
         <h1 data-i18n="help.title">使用指南</h1>

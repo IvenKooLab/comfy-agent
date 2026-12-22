@@ -769,3 +769,29 @@ body.comfy-offline #view-create.active .offline-banner { display: flex; animatio
 .gpu-bar a {color:var(--text-2);text-decoration:underline}
 .gpu-bar:empty,body.cloud-gpu #local-tools,body.cloud-gpu #lc-start,body.cloud-gpu #lc-stop,body.cloud-gpu #lc-restart,body.cloud-gpu #c-offline-banner {display:none!important}
 #gpu-note {margin:10px 0 0}
+.board-add {position:fixed;z-index:90;width:178px;padding:7px;border-radius:14px}
+.board-add .cv-menu-item {font-size:13px;padding:10px 13px}
+.board-add .cv-menu-item:focus-visible {outline:2px solid var(--brand)}
+#board-empty {position:absolute;inset:46% 10% auto;text-align:center;color:var(--text-2);font-size:16px;pointer-events:none}
+
+/* Launcher and offline user guide */
+#gpu-guide {margin-bottom:16px}
+#gpu-guide .row,.manual .row {justify-content:space-between;flex-wrap:wrap}
+#gpu-guide p,.manual article p {line-height:1.85;color:var(--text-2);margin:8px 0}
+#gpu-guide ol {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:14px 0;list-style:none;counter-reset:step}
+#gpu-guide li {background:var(--bg-3);padding:16px;border-radius:12px;overflow-wrap:anywhere}
+#gpu-guide li:before {counter-increment:step;content:counter(step);display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;margin-right:8px;background:var(--brand-soft);color:var(--brand)}
+.manual {display:grid;grid-template-columns:245px minmax(0,1fr);height:calc(100dvh - 105px);overflow:hidden;max-width:1380px;margin:auto}
+.manual-index {background:var(--bg-3);border-right:1px solid var(--line-1);padding:20px 14px;overflow:auto}
+.manual-index h2 {font-size:16px;margin-bottom:16px}
+.manual-index h3 {font-size:13px;margin:24px 8px 8px}
+.manual-index button {display:block;width:100%;padding:11px 14px;border:0;text-align:left;border-radius:9px;color:var(--text-2);background:transparent;cursor:pointer}
+.manual-index button:hover {background:var(--brand-soft)}
+.manual-index button[aria-current] {color:white;background:var(--brand)}
+.manual article {overflow:auto;padding:clamp(20px,5vw,72px);font-size:15px;overflow-wrap:anywhere}
+.manual h1 {font-size:28px;margin:26px 0 12px}
+.manual hr {border:0;border-top:1px solid var(--line-1);margin:24px 0}
+.manual article h2 {font-size:18px;margin:28px 0 8px}
+.manual pre {white-space:pre-wrap;background:var(--bg-3);padding:16px;border-radius:10px;user-select:text}
+.manual footer {display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+@media(max-width:800px){.manual{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.manual-index{max-height:30vh}.manual-index button{width:auto;display:inline-block}.manual-index h3{margin-top:10px}}

@@ -27,7 +27,7 @@ import tempfile
 import time
 import urllib.request
 
-VIEWS = ["wizard", "create", "templates", "pipeline", "launcher", "models",
+VIEWS = ["wizard", "create", "templates", "pipeline", "launcher", "docs", "models",
          "obsidian", "agent", "help", "settings", "about"]
 DEFAULT_SIZE = (1600, 1000)
 # 页面特例：向导只在没有 nowizard 参数的全新 localStorage 下出现，背景页用创作页；
@@ -232,7 +232,7 @@ def main():
             return 1
         print("浏览器:", browser)
         for v in views:
-            name = v + "-demo" if v in ("settings", "launcher") else v
+            name = v + "-demo" if v in ("settings", "launcher", "docs") else v
             png = os.path.join(ROOT, "docs", f"screenshot-{name}.png")
             jpg = os.path.join(ROOT, "docs", "thumbs", f"screenshot-{name}.jpg")
             if capture(browser, tmp, v, png):

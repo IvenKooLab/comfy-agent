@@ -1,6 +1,7 @@
 /* launcher.js — 启动器：ComfyUI 生命周期 + 版本维护 + 模型管理 + 环境诊断 */
 import { $, api, toast, fmtSize } from "./app.js";
 import { t, tf } from "./i18n.js";
+import { showGuide } from "./docs.js";
 import { uiConfirm } from "./ui.js";
 
 let pollTimer = null;
@@ -143,7 +144,7 @@ let activeGPU, revision = 0;
 const cloudActive = () => document.body.classList.contains("cloud-gpu");
 function gpuStatus(message) {
   document.querySelectorAll(".gpu-status").forEach(el => el.textContent = message);
-  if (cloudActive()) $("#lc-state").textContent = message;
+  if (cloudActive()) $("#lc-state").textContent = t("gpu.cloud");
 }
 function profile(cloud) {
   return cloud ? activeGPU.cloud_comfy_url || "" : activeGPU.local_comfy_url || "http://127.0.0.1:8188";
@@ -151,7 +152,8 @@ function profile(cloud) {
 function editProfile(cloud) {
   $("#view-launcher .gpu-choice").value = cloud ? "cloud" : "local";
   $("#gpu-url").value = profile(cloud);
-  $("#gpu-note").textContent = cloud ? t("gpu.help") : t("gpu.local");
+  $("#gpu-note").textContent = "";
+  showGuide(cloud);
 }
 async function syncGPU() {
   const token = ++revision;

@@ -31,9 +31,9 @@ export function initCanvas() {
   zoomLabel = $("#cv-zoom-label"); saveState = $("#cv-save-state");
   if (!stage) return;
 
-  $("#cv-add-text").addEventListener("click", (e) => addNode("text", centerWorld(e)));
+  $("#cv-add-text").addEventListener("click", (e) => addNode("text", newPosition()));
   $("#cv-add-media").addEventListener("click", openPicker);
-  $("#cv-add-gen").addEventListener("click", (e) => addNode("gen", centerWorld(e)));
+  $("#cv-add-gen").addEventListener("click", (e) => addNode("gen", newPosition()));
   $("#cv-tidy").addEventListener("click", tidy);
   $("#cv-save").addEventListener("click", () => save(true));
   $("#cv-clear").addEventListener("click", async () => {
@@ -49,8 +49,9 @@ export function initCanvas() {
   $("#cv-tool-hand").addEventListener("click", () => setMode("hand"));
   $("#cv-zoom-in").addEventListener("click", () => zoomAt(1.25));
   $("#cv-zoom-out").addEventListener("click", () => zoomAt(0.8));
-  $("#cv-zoom100").addEventListener("click", () => { view.k = 1; render(); });
-  $("#cv-fit").addEventListener("click", fitView);
+  $("#cv-zoom100").addEventListener("click", () => { view.k = 1; commit(); });
+  $("#board-fit").addEventListener("click", () => { fitView(); scheduleSave(); });
+  setInterval(checkResults, 5000);
   $("#cv-minimap-btn").addEventListener("click", () => { mini.hidden = !mini.hidden; renderMini(); });
   miniSvg.addEventListener("pointerdown", onMiniClick);
 
@@ -79,6 +80,7 @@ function ensureLoaded() {
     if (!r.ok) return;
     nodes = r.nodes || []; edges = r.edges || [];
     view = r.view || view;
+    for (const n of nodes) if (n.status === "queued" && !n.pending?.length) n.status = "error";
     render();
   }).catch(() => {});
 }
@@ -91,6 +93,21 @@ function setMode(m, silent) {
   $("#cv-tool-hand").classList.toggle("on", m === "hand");
   viewport.classList.toggle("hand", m === "hand");
   if (!silent) viewport.style.cursor = "";
+}
+function newPosition() {
+  const center = centerWorld(null);
+  const r = viewport.getBoundingClientRect();
+  for (const row of [0, -1, 1]) {
+    for (const col of [0, 1, -1]) {
+      const x = center.x - 160 + col * 354, y = center.y - 128 + row * 280;
+      if (x * view.k + view.x < 12 || (x + 320) * view.k + view.x > r.width - 12 ||
+          y * view.k + view.y < 12 || (y + 250) * view.k + view.y > r.height - 12) continue;
+      if (!nodes.some(n => n.x < x + 330 && n.x + n.w + 10 > x &&
+          n.y < y + 260 && n.y + (heights.get(n.id) || 230) + 10 > y)) return {x, y};
+    }
+  }
+  const offset = (nodes.length % 4) * 32;
+  return {x:center.x - 160 + offset, y:center.y - 128 + offset};
 }
 function centerWorld(e) {
   const r = viewport.getBoundingClientRect();
@@ -110,6 +127,7 @@ function render() {
   viewport.style.backgroundPosition = `${view.x}px ${view.y}px`;
   if (zoomLabel) zoomLabel.textContent = Math.round(view.k * 100) + "%";
 
+  $("#board-empty").hidden = nodes.length > 0;
   layer.innerHTML = "";
   for (const n of nodes) layer.appendChild(nodeEl(n));
   drawEdges();
@@ -133,16 +151,27 @@ function nodeEl(n) {
   if (n.type === "text") {
     body = `<textarea class="cv-text" data-role="text" placeholder="${esc(t("canvas.text.ph"))}">${esc(n.text)}</textarea>`;
   } else if (n.type === "gen") {
+    const locked = n.busy || n.status === "queued";
+    const inputs = edges.filter(e => e.target === n.id).map(e => byId(e.source));
     body = `<div class="cv-gen-bar">
-        <select data-role="mode" class="cv-sel"><option value="image"${n.mode === "image" ? " selected" : ""}>${esc(t("create.mode.image"))}</option><option value="video"${n.mode === "video" ? " selected" : ""}>${esc(t("create.mode.video"))}</option></select>
-        <select data-role="count" class="cv-sel"><option value="1">×1</option><option value="2">×2</option><option value="3">×3</option><option value="4">×4</option></select>
-        <button class="cv-gen-btn" data-role="run">${esc(t("canvas.gen.run"))}</button>
+      <select data-role="target" class="cv-sel" ${locked ? "disabled" : ""}>
+        <option value="local">${t("gpu.local")}</option>
+        <option value="cloud" ${n.target === "cloud" ? "selected" : ""}>${t("gpu.cloud")}</option>
+      </select>
+      <span class="muted">${inputs.length} · ${t("canvas.inputs")}</span></div>
+      <select class="cv-sel" style="width:100%;margin-bottom:7px" data-role="model" ${locked ? "disabled" : ""}>
+        <option value="">${n.mode === "video" ? "MiniMax H3" : "Flux"} · ${t("canvas.defaultModel")}</option>
+      </select>
+      <div class="cv-gen-bar">
+        <select data-role="mode" class="cv-sel" ${locked ? "disabled" : ""}><option value="image"${n.mode === "image" ? " selected" : ""}>${esc(t("create.mode.image"))}</option><option value="video"${n.mode === "video" ? " selected" : ""}>${esc(t("create.mode.video"))}</option></select>
+        <select data-role="count" class="cv-sel" ${locked ? "disabled" : ""}><option value="1">×1</option><option value="2">×2</option><option value="3">×3</option><option value="4">×4</option></select>
+        <button class="cv-gen-btn" data-role="run" ${locked ? "disabled" : ""}>${esc(t("canvas.gen.run"))}</button>
       </div>
       <textarea class="cv-text" data-role="prompt" placeholder="${esc(t("canvas.gen.ph"))}">${esc(n.prompt)}</textarea>
       <div class="cv-status">${esc(n.status === "queued" ? t("canvas.gen.queued") : n.status === "done" ? t("canvas.gen.done") : n.status === "error" ? t("canvas.gen.error") : "")}</div>`;
   } else {
     const kindLabel = { image: t("gallery.image"), video: t("gallery.video"), audio: t("canvas.audio") }[n.type];
-    const media = n.path
+    const media = n.type === "video" && n.path ? `<video controls preload="metadata" src="${esc(mediaUrl(n.path))}"></video>` : n.path
       ? (n.type === "audio"
         ? `<audio controls src="${esc(mediaUrl(n.path))}"></audio>`
         : `<img src="${esc(mediaUrl(n.path, { thumb: "1" }))}" alt="${esc(n.title || n.path)}">`)
@@ -165,7 +194,7 @@ function nodeEl(n) {
 function bindNode(el, n) {
   const head = el.querySelector('[data-role="drag"]');
   head.addEventListener("pointerdown", (e) => {
-    if (e.target.dataset.role === "menu") return openNodeMenu(e, n);
+    if (e.target.dataset.role === "menu") return onNodeMenu(e, n);
     e.stopPropagation();
     if (e.button !== 0) return;
     if (!sel.has(n.id)) { if (!e.shiftKey) sel.clear(); sel.add(n.id); render(); }
@@ -174,6 +203,7 @@ function bindNode(el, n) {
       orig: Object.fromEntries(ids.map((id) => { const m = byId(id); return [id, { x: m.x, y: m.y }]; })) };
   });
   el.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("textarea,select,button,video,audio")) { e.stopPropagation(); return; }
     if (e.target.closest(".cv-port")) return;
     if (e.target.closest('[data-role="drag"]')) return;
     e.stopPropagation();
@@ -191,11 +221,33 @@ function bindNode(el, n) {
       drawEdges();
     });
   }
+  const model = el.querySelector('[data-role="model"]');
+  if (model) {
+    if (n.model) model.add(new Option(n.model,n.model,true,true));
+    model.onchange = () => { n.model = model.value; scheduleSave(); };
+    model.onfocus = async () => {
+      try {
+        const r = await api("/api/gpu/models?target=" + (n.target || "local"));
+        if (!r.ok) throw Error(r.error);
+        const names = n.mode === "video" ? r.loaders.UNETLoader?.unet_name : r.loaders.CheckpointLoaderSimple?.ckpt_name;
+        for (const name of names || []) {
+          if (![...model.options].some(o => o.value === name)) model.add(new Option(name, name));
+        }
+      } catch (err) { toast(err.message, "err"); }
+    };
+  }
+  for (const role of ["count", "target"]) {
+    const field = el.querySelector(`[data-role="${role}"]`);
+    if (!field) continue;
+    if (role === "count") field.value = n.count || 1;
+    field.onchange = () => { n[role] = role === "count" ? Number(field.value) : field.value; if (role === "target") { n.model = ""; render(); } scheduleSave(); };
+  }
   el.querySelector('[data-role="text"]')?.addEventListener("input", (e) => { n.text = e.target.value; scheduleSave(); });
   el.querySelector('[data-role="prompt"]')?.addEventListener("input", (e) => { n.prompt = e.target.value; scheduleSave(); });
-  el.querySelector('[data-role="mode"]')?.addEventListener("change", (e) => { n.mode = e.target.value; scheduleSave(); });
+  el.querySelector('[data-role="mode"]')?.addEventListener("change", (e) => { n.mode = e.target.value; n.model = ""; commit(); });
   el.querySelector('[data-role="run"]')?.addEventListener("click", () => runGen(n));
-  el.querySelector('[data-role="open"]')?.addEventListener("click", () => {
+  el.querySelector('[data-role="open"]')?.addEventListener("click", (e) => {
+    if (e.target.closest("video,audio")) return;
     if (!n.path) return openPicker();
     const list = nodes.filter((x) => x.path).map((x) => ({ path: x.path, name: x.title || x.path }));
     openLightboxPublic(list, list.findIndex((x) => x.path === n.path));
@@ -304,12 +356,16 @@ function onMove(e) {
   }
 }
 function onUp(e) {
-  if (drag?.pan) { viewport.classList.remove("panning"); drag = null; return; }
+  if (drag?.pan) { viewport.classList.remove("panning"); scheduleSave(); drag = null; return; }
   if (drag?.id) { const moved = drag.moved; drag = null; if (moved) scheduleSave(); return; }
   if (linking) {
     const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".cv-node");
     const target = el?.dataset.id;
     if (target && target !== linking.source && !edges.some((x) => x.source === linking.source && x.target === target)) {
+      const tgt = byId(target), src = byId(linking.source);
+      if (tgt && src && tgt.type === "gen" && !tgt.busy && tgt.status !== "queued" && ["image", "video"].includes(src.type)) {
+        Object.assign(tgt, { mode: "video", model: "" });
+      }
       edges.push({ id: uid(), source: linking.source, target });
       commit(); toast(t("canvas.linked"), "ok");
     }
@@ -324,19 +380,46 @@ function onWheel(e) {
   const wx = (px - view.x) / view.k, wy = (py - view.y) / view.k;
   const k2 = clamp(view.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12), MIN_K, MAX_K);
   view.x = px - wx * k2; view.y = py - wy * k2; view.k = k2;
-  render();
+  commit();
 }
 function zoomAt(f) {
   const r = viewport.getBoundingClientRect();
   const px = r.width / 2, py = r.height / 2;
   const wx = (px - view.x) / view.k, wy = (py - view.y) / view.k;
   const k2 = clamp(view.k * f, MIN_K, MAX_K);
-  view.x = px - wx * k2; view.y = py - wy * k2; view.k = k2; render();
+  view.x = px - wx * k2; view.y = py - wy * k2; view.k = k2; commit();
 }
 function onDblClick(e) {
   if (e.target.closest(".cv-node") || e.target.closest(".cv-tools")) return;
   const p = screenToWorld(e.clientX, e.clientY);
-  addNode("text", p);
+  const menu = document.createElement("div");
+  menu.className = "cv-menu board-add";
+  menu.style.left = Math.max(4, Math.min(e.clientX, innerWidth-190)) + "px";
+  menu.style.top = Math.max(4, Math.min(e.clientY, innerHeight-205)) + "px";
+  const options = [
+    ["create.mode.video", () => addNode("gen", p, {mode:"video"})],
+    ["create.mode.image", () => addNode("gen", p, {mode:"image"})],
+    ["canvas.text", () => addNode("text", p)],
+    ["nav.gallery", () => openPicker(p)],
+  ];
+  for (const [key, action] of options) {
+    const b = document.createElement("button");
+    b.className = "cv-menu-item";
+    b.textContent = t(key);
+    b.onclick = () => { close(); action(); };
+    menu.append(b);
+  }
+  function close() {
+    menu.remove();
+    document.removeEventListener("pointerdown", outside);
+    document.removeEventListener("keydown", escape);
+  }
+  function outside(evt) { if (!menu.contains(evt.target)) close(); }
+  function escape(evt) { if (evt.key === "Escape") close(); }
+  document.addEventListener("pointerdown", outside);
+  document.addEventListener("keydown", escape);
+  document.body.append(menu);
+  menu.firstChild.focus();
 }
 function onKey(e) {
   if (location.hash !== "#canvas") return;
@@ -355,6 +438,7 @@ function addNode(type, p, extra = {}) {
   const n = {
     id: uid(), type, x: Math.round((p?.x ?? 40) / GRID) * GRID, y: Math.round((p?.y ?? 40) / GRID) * GRID,
     w: DEF_W[type], title: extra.title || "", text: extra.text || "", prompt: extra.prompt || "",
+    target: document.body.classList.contains("cloud-gpu") ? "cloud" : "local", count: 1,
     mode: extra.mode || "image", path: extra.path || "", status: "", created: Date.now(), prompt_id: "",
   };
   nodes.push(n); sel = new Set([n.id]); commit(); return n;
@@ -371,7 +455,7 @@ function duplicate() {
   const copies = [];
   for (const id of sel) {
     const n = byId(id); if (!n) continue;
-    copies.push({ ...n, id: uid(), x: n.x + 28, y: n.y + 28, created: Date.now() });
+    copies.push({ ...n, pending:[], status:"", busy:false, prompt_id:"", id: uid(), x: n.x + 28, y: n.y + 28, created: Date.now() });
   }
   nodes.push(...copies); sel = new Set(copies.map((n) => n.id)); commit();
 }
@@ -409,13 +493,16 @@ function onNodeMenu(e, n) {
     const b = document.createElement("button"); b.className = "cv-menu-item"; b.textContent = label;
     b.addEventListener("click", () => { fn(); menu.remove(); }); menu.appendChild(b);
   }
+  menu.addEventListener("pointerdown", e => e.stopPropagation());
   document.body.appendChild(menu);
   setTimeout(() => document.addEventListener("pointerdown", () => menu.remove(), { once: true }), 0);
 }
 
 /* ================= 素材选择器 ================= */
 let galleryItems = [], picked = new Set();
-async function openPicker() {
+let pickerPosition;
+async function openPicker(pos) {
+  pickerPosition = pos && !pos.target ? pos : null;
   $("#cv-picker").hidden = false;
   const r = await api("/api/gallery?force=1");
   galleryItems = r.ok ? (r.items || []) : [];
@@ -445,43 +532,76 @@ function addPicked() {
   if (!picked.size) { toast(t("canvas.pick.none"), "err"); return; }
   const items = galleryItems.filter((it) => picked.has(it.path));
   items.forEach((it, i) => {
-    const p = centerWorld(null);
+    const p = pickerPosition || centerWorld(null);
     addNode(it.kind === "video" ? "video" : "image", { x: p.x + (i % 4) * 320, y: p.y + Math.floor(i / 4) * 240 },
       { path: it.path, title: it.name });
   });
   $("#cv-picker").hidden = true;
+  location.hash = "#canvas";
+  if (!pickerPosition) requestAnimationFrame(fitView);
   toast(tf("canvas.added", items.length), "ok");
 }
 
 /* ================= 生成节点 ================= */
 async function runGen(n) {
-  if (!(n.prompt || "").trim()) { toast(t("canvas.gen.need"), "err"); return; }
-  const r = await api("/api/canvas/generate", { method: "POST", body: {
-    prompt: n.prompt, mode: n.mode || "image", count: Number(layer.querySelector(`[data-id="${CSS.escape(n.id)}"] [data-role="count"]`)?.value || 1),
-  } });
-  if (!r.ok) { n.status = "error"; toast(r.error || t("canvas.gen.fail"), "err"); render(); return; }
-  n.status = "queued"; n.prompt_id = (r.prompt_ids || [])[0] || ""; n._submitTs = Date.now() / 1000 - 2;
-  commit(); toast(t("canvas.gen.submitted"), "ok");
+  if (n.status === "queued" || n.busy) return;
+  const inputs = edges.filter(e => e.target === n.id).map(e => byId(e.source)).filter(Boolean);
+  const prompt = [...inputs.filter(x => x.type === "text").map(x => x.text), n.prompt].join("\n").trim();
+  if (!prompt) return toast(t("canvas.gen.need"), "err");
+  if (inputs.some(x => !["text","image","video"].includes(x.type))) return toast(t("canvas.badInput"), "err");
+  n.busy = true;
+  const body = {prompt, model:n.model, mode:n.mode, count:n.count || 1, target:n.target || "local", images:[]};
+  render();
+  try {
+    for (const x of inputs) {
+      if (x.type === "image") body.images.push(x.path);
+      if (x.type === "video") {
+        const frame = await api("/api/video/last_frame", {method:"POST", body:{path:x.path}});
+        if (!frame.ok) throw Error(frame.error);
+        body.images.push(frame.frame);
+      }
+    }
+    const r = await api("/api/canvas/generate", {method:"POST", body});
+    if (!r.ok || !r.prompt_ids?.length) throw Error(r.error || r.msg || t("canvas.gen.fail"));
+    Object.assign(n,{status:"queued", pending:r.prompt_ids, prompt_id:r.prompt_ids[0], endpoint:r.endpoint, failed:false});
+    toast(t("canvas.gen.submitted"), "ok");
+    setTimeout(checkResults, 500);
+  } catch (err) {
+    n.status = "error";
+    toast(err.message, "err");
+  } finally { delete n.busy; commit(); }
+}
+
+const checking = new Set();
+function checkResults() {
+  for (const n of nodes.filter(n => n.type === "gen" && n.status === "queued")) {
+    for (const id of n.pending || []) {
+      if (checking.has(id)) continue;
+      checking.add(id);
+      api("/api/canvas/result", {method:"POST", body:{id, target:n.target, endpoint:n.endpoint}})
+        .then(r => {
+          if (!nodes.includes(n) || !n.pending.includes(id)) return;
+          if (!r.ok) {
+            if (n.lastError !== r.error) toast(r.error, "err");
+            n.lastError = r.error;
+            return;
+          }
+          if (r.state === "queued") return;
+          for (const item of r.outputs || []) {
+            const i = edges.filter(e => e.source === n.id).length;
+            const output = addNode(item.kind, {x:n.x+n.w+90, y:n.y+i*310}, {path:item.path,title:item.name});
+            edges.push({id:uid(),source:n.id,target:output.id});
+          }
+          n.pending = n.pending.filter(x => x !== id);
+          n.failed ||= r.state === "error";
+          if (!n.pending.length) n.status = n.failed ? "error" : "done";
+          commit();
+        }).catch(() => {}).finally(() => checking.delete(id));
+    }
+  }
 }
 function onSSE(ev) {
-  const e = ev.detail || ev;
-  if (e.type !== "execution_success") return;
-  const pending = nodes.filter((n) => n.type === "gen" && n.status === "queued" && n._submitTs);
-  if (!pending.length) return;
-  api("/api/gallery?force=1").then((r) => {
-    if (!r.ok) return;
-    for (const n of pending) {
-      const fresh = (r.items || []).filter((it) => it.mtime >= n._submitTs && !nodes.some((x) => x.path === it.path));
-      if (!fresh.length) continue;
-      fresh.slice(0, 4).forEach((it, i) => {
-        const p = { x: n.x + (i % 2) * 320, y: n.y + 200 + Math.floor(i / 2) * 240 };
-        addNode(it.kind === "video" ? "video" : "image", p, { path: it.path, title: it.name });
-        edges.push({ id: uid(), source: n.id, target: nodes[nodes.length - 1].id });
-      });
-      n.status = "done"; delete n._submitTs; commit();
-      toast(tf("canvas.gen.done.n", fresh.length), "ok");
-    }
-  }).catch(() => {});
+  if (["execution_success","execution_error"].includes(ev.detail?.type)) checkResults();
 }
 
 /* ================= 保存 ================= */
@@ -493,7 +613,8 @@ function scheduleSave() {
 async function save(manual, sync) {
   clearTimeout(saveTimer);
   const payload = { version: 1, nodes, edges, view };
-  const opts = { method: "POST", body: payload, ...(sync ? { keepalive: true } : {}) };
+  const opts = { method: "POST", body: payload };
+  if (sync) { navigator.sendBeacon("/api/canvas/save", JSON.stringify(payload)); return; }
   try {
     const r = await api("/api/canvas/save", opts);
     if (r.ok) {

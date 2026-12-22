@@ -250,6 +250,12 @@ def sanitize_canvas(data):
                 "status": _canvas_str(item.get("status"), 40),
                 "created": _canvas_num(item.get("created"), 0),
                 "prompt_id": _canvas_str(item.get("prompt_id"), 80),
+                "model": _canvas_str(item.get("model"), 500),
+                "target": "cloud" if item.get("target") == "cloud" else "local",
+                "endpoint": _canvas_str(item.get("endpoint"), 500),
+                "count": int(max(1, min(4, _canvas_num(item.get("count"), 1)))),
+                "pending": [_canvas_str(v, 80) for v in item["pending"][:4]] if isinstance(item.get("pending"), list) else [],
+                "failed": bool(item.get("failed")),
             })
 
     valid_ids = {n["id"] for n in nodes}
@@ -2264,7 +2270,7 @@ AGENT_HELP = ("我可以：\n"
 
 def submit_workflow(wf, times=1, seed=None, overrides=None, params=None, client=None):
     """提交工作流到 ComfyUI，返回 {ok, msg, prompt_ids}。支持批量变 seed、参数覆盖与风格参数。"""
-    if COMFY.probe() is None:
+    if (client or COMFY).probe() is None:
         return {"ok": False, "error": "ComfyUI 未启动。请到「启动器」页一键启动后再生成。"}
     client = client or COMFY
     api = json.loads(json.dumps(wf.get("api", {})))  # deep copy
@@ -2741,19 +2747,132 @@ def parse_script_text(text):
     return items
 
 
-def copy_to_input(src_rel, tag="frame"):
+def board_client(target):
+    if target not in ("local", "cloud"):
+        return COMFY
+    if (target == "cloud") == remote_mode():
+        return COMFY
+    url = SETTINGS.get(target + "_comfy_url")
+    if not url:
+        raise ValueError("请先在启动器配置该连接 / Configure this target in Launcher")
+    return ComfyClient(url)
+
+
+def board_generate(body):
+    if body.get("target") not in ("local", "cloud"):
+        body = dict(body, target="cloud" if remote_mode() else "local")
+    client = board_client(body["target"])
+    prompt = (body.get("prompt") or "").strip()
+    paths = body.get("images") or []
+    if not prompt or len(paths) > 9:
+        raise ValueError("需要提示词，最多支持 9 张参考图 / Prompt required, up to 9 references")
+    video = body.get("mode") == "video"
+    if paths and not video:
+        raise ValueError("参考图请选视频模式 / Select video for image references")
+    wid = ("h3-ref2v" if len(paths) > 1 else "h3-i2v" if paths else
+           "h3-t2v" if video else "builtin-flux")
+    wf = next((w for w in list_workflows() if w.get("id") == wid), None)
+    if not wf:
+        raise ValueError("Missing workflow: " + wid)
+    overrides = {"text": prompt}
+    if video and wid in ("h3-t2v", "h3-i2v"):
+        fp8 = "minimax_h3_fl2va_pruned_fp8_scaled.safetensors"
+        model = body.get("model")
+        if not model and body["target"] == "cloud":
+            info = client.object_info()
+            choices = info.get("UNETLoader", {}).get("input", {}).get("required", {}).get("unet_name", [[]])[0]
+            if fp8 in choices and "ClipProjLoader" not in info:
+                model = fp8
+        if model == fp8:
+            # Standard H3 uses the full encoder and 20 steps without the four-step LoRA.
+            graph = json.loads(json.dumps(wf["api"]))
+            graph["1"] = {"class_type": "CLIPLoader", "inputs": {
+                "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+                "type": "minimax", "device": "default"}}
+            graph["2"]["inputs"]["unet_name"] = fp8
+            graph.pop("105:201", None)
+            graph.pop("3", None)
+            graph["7"]["inputs"]["model"] = ["2", 0]
+            graph["9"]["inputs"].update(model=["2", 0], steps=20)
+            wf = dict(wf, api=graph)
+    if body.get("model"):
+        overrides["unet_name" if video else "ckpt_name"] = body["model"]
+    names = [copy_to_input(path, client=client, cloud=body.get("target") == "cloud")
+             for path in paths]
+    if not all(names):
+        raise ValueError("参考图不可用 / Reference unavailable")
+    if len(names) == 1:
+        overrides["__image__"] = names[0]
+    elif names:
+        slots = ref_slots(wf["api"])["image"]
+        overrides["__image_map__"] = {slots[i]: name for i, name in enumerate(names, 1)}
+        wf = dict(wf, api=prune_ref_graph(wf["api"], len(names), 0))
+    result = submit_workflow(wf, times=max(1, min(4, int(body.get("count", 1)))),
+                             client=client, overrides=overrides)
+    result["endpoint"] = client.base
+    return result
+
+
+def board_result(body):
+    client = board_client(body.get("target"))
+    pid = body.get("id")
+    if client.base != body.get("endpoint") or not isinstance(pid, str) or not re.fullmatch(r"[\w-]{1,80}", pid):
+        raise ValueError("连接已改变，请恢复原地址 / Restore original endpoint")
+    hist = client.http("/history/" + pid)
+    item = hist.get(pid, {}) if isinstance(hist, dict) else {}
+    status = item.get("status", {})
+    if status.get("status_str") == "error":
+        return {"ok": True, "state": "error"}
+    if not status.get("completed"):
+        return {"ok": True, "state": "queued"}
+    outputs = []
+    for node in item.get("outputs", {}).values():
+        for key in ("images", "videos", "gifs"):
+            for info in node.get(key, []):
+                if info.get("type", "output") != "output":
+                    continue
+                name = info["filename"]
+                ext = os.path.splitext(name)[1].lower()
+                if ext not in MEDIA_EXTS | VIDEO_EXTS:
+                    continue
+                rel = os.path.join(info.get("subfolder", ""), name).replace(chr(92), "/")
+                if body.get("target") == "cloud":
+                    rel = f"canvas/{pid}_{len(outputs)}{ext}"
+                    dst = resolve_media(rel)
+                    if not dst or not os.path.isdir(SETTINGS["output_dir"]):
+                        raise ValueError("请设置本机输出目录 / Set a local output directory")
+                    if not os.path.isfile(dst):
+                        os.makedirs(os.path.dirname(dst), exist_ok=True)
+                        query = urllib.parse.urlencode(dict(filename=name, subfolder=info.get("subfolder", ""), type="output"))
+                        tmp = dst + "." + uuid.uuid4().hex + ".part"
+                        try:
+                            with urllib.request.urlopen(client.base + "/view?" + query, timeout=180) as src, open(tmp, "wb") as dest:
+                                shutil.copyfileobj(src, dest)
+                            os.replace(tmp, dst)
+                        finally:
+                            if os.path.exists(tmp):
+                                os.unlink(tmp)
+                if not resolve_media(rel) or not os.path.isfile(resolve_media(rel)):
+                    raise ValueError("请检查本机输出目录 / Check local output directory")
+                outputs.append(dict(path=rel, kind=kind_of(ext), name=name))
+    return {"ok": True, "state": "done" if outputs else "error", "outputs": outputs}
+
+
+def copy_to_input(src_rel, tag="frame", client=None, cloud=None):
     """把画廊里的图复制进 ComfyUI input 目录（作 i2v 关键帧/参考图）。返回 input 文件名。"""
     full = resolve_media(src_rel)
     if not full or not os.path.isfile(full):
         return None
-    if remote_mode():
+    if cloud is None:
+        cloud = remote_mode()
+    if cloud:
         boundary = uuid.uuid4().hex
         name = uuid.uuid4().hex + os.path.splitext(full)[1].lower()
         header = (f'--{boundary}\r\nContent-Disposition: form-data; name="image"; '
                   f'filename="{name}"\r\nContent-Type: application/octet-stream\r\n\r\n')
         with open(full, "rb") as f:
             data = header.encode() + f.read() + f"\r\n--{boundary}--\r\n".encode()
-        req = urllib.request.Request(COMFY.base + "/upload/image", data=data,
+        req = urllib.request.Request((client or COMFY).base + "/upload/image", data=data,
             headers={"Content-Type": "multipart/form-data; boundary=" + boundary})
         with urllib.request.urlopen(req, timeout=600) as response:
             result = json.load(response)
@@ -2763,6 +2882,8 @@ def copy_to_input(src_rel, tag="frame"):
     if not os.path.isdir(input_dir):
         return None
     base = safe_name(os.path.splitext(os.path.basename(src_rel))[0])[:40] or tag
+    if client is not None:
+        tag = uuid.uuid4().hex[:10]
     name = f"agent_{tag}_{base}{os.path.splitext(full)[1]}"
     dst = os.path.join(input_dir, name)
     shutil.copy2(full, dst)  # 同名覆盖：幂等，重试不产生副本膨胀
@@ -4142,9 +4263,15 @@ class Handler(BaseHTTPRequestHandler):
 
         # ---- 提交/控制
         if path == "/api/gpu/models":
-            client = COMFY
+            try:
+                client = board_client(q.get("target"))
+                info = client.object_info()
+            except ValueError as exc:
+                return self.send_json({"ok": False, "error": str(exc)}, 400)
+            except OSError as exc:
+                return self.send_json({"ok": False, "error": str(exc)}, 502)
             loaders = {}
-            for name, node in client.object_info().items():
+            for name, node in (info or {}).items():
                 for spec in node.get("input", {}).values():
                     if not isinstance(spec, dict):
                         continue
@@ -4280,13 +4407,11 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/canvas/save" and method == "POST":
             saved = save_canvas(body)
             return self.send_json({"ok": True, "canvas": saved, "msg": "画布已保存"})
-        if path == "/api/canvas/generate" and method == "POST":
-            return self.send_json(generate_submit({
-                "prompt": body.get("prompt"),
-                "mode": body.get("mode", "image"),
-                "count": body.get("count", 1),
-                "seed": body.get("seed"),
-            }))
+        if path in ("/api/canvas/generate", "/api/canvas/result") and method == "POST":
+            try:
+                return self.send_json(board_result(body) if path.endswith("result") else board_generate(body))
+            except (ValueError, OSError, KeyError) as exc:
+                return self.send_json({"ok": False, "error": str(exc)}, 400)
         if path == "/api/canvas/clear" and method == "POST":
             save_canvas({})
             return self.send_json({"ok": True, "msg": "画布已清空"})
@@ -4643,10 +4768,10 @@ class Handler(BaseHTTPRequestHandler):
             if not full or not os.path.isfile(full):
                 return self.send_json({"ok": False, "error": "视频不存在"})
             base = safe_name(os.path.splitext(os.path.basename(rel))[0])[:40] or "clip"
-            out = os.path.join(SETTINGS.get("output_dir") or BASE_DIR, base + "_lastframe.png")
+            out = os.path.join(SETTINGS.get("output_dir") or BASE_DIR, base + "_" + uuid.uuid4().hex[:8] + "_lastframe.png")
             r = subprocess.run([FFMPEG, "-y", "-v", "error", "-sseof", "-1.5", "-i", full,
-                                "-update", "1", "-frames:v", "1", out],
-                               capture_output=True, text=True, timeout=60, creationflags=0x08000000)
+                                "-update", "1", out],
+                               capture_output=True, text=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             if not os.path.isfile(out) or os.path.getsize(out) == 0:
                 return self.send_json({"ok": False, "error": "抽帧失败：" + (r.stderr or "")[-120:]})
             return self.send_json({"ok": True, "frame": os.path.basename(out)})

@@ -4,10 +4,10 @@ English | [简体中文](README.md)
 
 [![Release](https://img.shields.io/github/v/release/IvenKooLab/comfy-agent)](https://github.com/IvenKooLab/comfy-agent/releases)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows-blue)](#quick-start)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-blue)](#quick-start)
 [![comfy-agent](https://img.shields.io/badge/featured_in-awesome--alternative--uis--for--comfyui-8A2BE2?logo=githubsponsors&logoColor=white)](https://github.com/light-and-ray/awesome-alternative-uis-for-comfyui#-comfyagent)
 
-ComfyAgent is a Windows desktop app for ComfyUI. Write prompts, choose workflows, queue jobs and review outputs in one window. Generation runs on the ComfyUI server you select, on your computer or on a remote GPU.
+ComfyAgent is a ComfyUI workspace available in a browser or as a Windows desktop app. Write prompts, choose workflows, queue jobs and review outputs in one window. Generation runs on the ComfyUI server you select, on your computer or on a remote GPU.
 
 [Download for Windows](https://github.com/IvenKooLab/comfy-agent/releases/latest/download/ComfyAgent-win64.zip) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/IvenKooLab/comfy-agent/issues)
 
@@ -15,17 +15,23 @@ ComfyAgent is a Windows desktop app for ComfyUI. Write prompts, choose workflows
 
 ## Quick Start
 
-1. Extract the entire ZIP and run `ComfyAgent.exe`. The desktop app requires WebView2. The ZIP includes example workflows. Install ComfyUI, weights and custom nodes on the machine that will run the jobs.
-2. Open **Launcher**, select a target, test the connection and save it.
-3. In **Create**, choose image or video, a workflow and a model. Start with a workflow you have already tested on that machine.
-4. Check **Runs** for progress and download remote outputs. Gallery scans the configured local output folder.
+**Choose how to open ComfyAgent.** With a remote GPU, only the server needs ComfyUI, model weights and custom nodes. Your computer does not need a dedicated GPU.
+
+- **Windows x64 desktop** — Extract the entire [Windows ZIP](https://github.com/IvenKooLab/comfy-agent/releases/latest/download/ComfyAgent-win64.zip) and run `ComfyAgent.exe`. The desktop window requires WebView2.
+- **Browser on macOS (including Apple silicon), Linux or other ARM devices with Python** — Install Python 3.13 and extract the [source ZIP](https://github.com/IvenKooLab/comfy-agent/archive/refs/heads/main.zip). In the folder containing `server.py`, run `python3 server.py --open` and keep the terminal open. If the browser does not open, visit [ComfyAgent](http://127.0.0.1:8190) or use the URL printed in the terminal.
+
+**Connect and generate your first result**
+
+1. Open **Launcher**, choose Local or Cloud, enter the ComfyUI URL, test and save. See **Docs** for SSH tunnel instructions.
+2. In **Create**, choose image or video, a workflow and a model available on that machine. Enter a prompt and generate.
+3. Track progress in **Runs** and download remote outputs there. Gallery scans the configured local output folder.
 
 | Target | Connect | Stop |
 | --- | --- | --- |
 | Local | The default is `http://127.0.0.1:8188`. Set the ComfyUI directory and Python executable to start it from Launcher. | Stop the local service in Launcher. |
 | Cloud / remote GPU | Start ComfyUI on the server first. Use its HTTPS URL or a local SSH tunnel. | Shut down the instance in the provider console and check billing. |
 
-Switching targets affects the entire app. Finish current jobs and save results before switching. Closing the window or switching back to local leaves cloud billing active while the instance runs. Remote jobs send your workflow and selected inputs to that server.
+Launcher sets the default target. Canvas nodes can override it. Finish current jobs and save results before switching. Closing the window or switching back to local leaves cloud billing active while the instance runs. Remote jobs send your workflow and selected inputs to that server.
 
 For a remote ComfyUI listening on `127.0.0.1:8188`, replace the SSH port, user and hostname below. Keep the terminal open and use `http://127.0.0.1:18188` in cloud mode.
 
@@ -41,7 +47,7 @@ ssh -N -L 127.0.0.1:18188:127.0.0.1:8188 -p 22 user@gpu.example.com
 - **Optional prompt enhancement** uses your configured language model to rewrite Chinese descriptions in English. Without a key or if the model call fails, the app tries an online translation service. Disable Chinese-to-English translation in Create to skip that service.
 - 👤 **Characters** — lock strings, reference images and **character LoRA binding** (auto-injected into image workflows, strength adjustable); ControlNet plan notes per character
 - 🖼️ **Gallery** — live masonry, hover video preview, batch archive/delete, PNG parameter parsing, folder filters
-- 🧩 **Infinite Canvas** (`0`) — arrange gallery assets, text, images, video, audio and generation nodes. Pan, zoom, connect nodes and select groups. Boards are saved locally in `data/canvas.json`.
+- 🧩 **Infinite Canvas** (`0`) — arrange gallery assets, text, images, video, audio and generation nodes. Double-click empty space to add nodes, link text, reference images or a video’s last frame, choose local/cloud GPU and model per generation node, and receive outputs back on the board automatically. Boards are saved locally in `data/canvas.json`.
 
 ### Workflows, models and jobs
 
@@ -62,7 +68,7 @@ ssh -N -L 127.0.0.1:18188:127.0.0.1:8188 -p 22 user@gpu.example.com
 - 🚀 **Launcher** — save and test local and remote endpoints. Local mode adds start, stop, updates, model and custom node inventories, diagnostics and logs.
 - 🗂️ **Knowledge** — Obsidian archiving, stats, graph view, full-text search
 - 🤖 **Assistant** — natural-language control with multi-step actions; deterministic local entity resolution (typo-tolerant) runs before the LLM, `@` binds a workflow / character / style by explicit ID, multi-step plans resume from a breakpoint, and gallery adoption signals are recorded for style/quality analytics
-- 🖥️ **Desktop and help** — use the system tray, switch between Chinese and English, search bilingual help and check queue and hardware readings in the status bar. The MCP integration below supports status checks and generation.
+- 🖥️ **Desktop, docs and help** — use the system tray, switch between Chinese and English, browse the built-in offline **Docs** center (local/cloud setup, SSH tunnels, canvas video generation and troubleshooting, searchable with one-click Markdown copy) alongside bilingual help, and check queue and hardware readings in the status bar. The MCP integration below supports status checks and generation.
 
 ## Screenshots
 
@@ -83,6 +89,10 @@ Select a thumbnail for the full image.
 **Launcher**
 
 [![launcher](docs/thumbs/screenshot-launcher-demo.jpg)](docs/screenshot-launcher-demo.png)
+
+**Documentation**
+
+[![docs](docs/thumbs/screenshot-docs-demo.jpg)](docs/screenshot-docs-demo.png)
 
 **Models**
 

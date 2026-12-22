@@ -6,6 +6,7 @@ import { initRuns, runsOnSSE } from "./runs.js";
 import { initMisc } from "./misc.js";
 import { initModels } from "./models.js";
 import { initCreate, refreshFeed } from "./create.js";
+import { initDocs } from "./docs.js";
 import { initLauncher } from "./launcher.js";
 import { initPipeline } from "./pipeline.js";
 import { initTemplates } from "./templates.js";
@@ -59,7 +60,7 @@ export function mediaUrl(path, extra = {}) {
 }
 
 /* ---------- 路由 ---------- */
-const views = ["create", "gallery", "editor", "canvas", "templates", "help", "runs", "pipeline", "launcher", "models", "obsidian", "agent", "settings"];
+const views = ["create", "gallery", "editor", "canvas", "templates", "docs", "help", "runs", "pipeline", "launcher", "models", "obsidian", "agent", "settings"];
 export function goto(view) {
   if (!views.includes(view)) return;
   location.hash = "#" + view;
@@ -189,7 +190,7 @@ function initCmdk() {
   const close = () => { box.hidden = true; };
   const buildItems = async () => {
     const items = [];
-    const labels = { create: t("cmd.goto.create"), gallery: t("cmd.goto.gallery"), editor: t("cmd.goto.editor"), canvas: t("nav.canvas"), templates: t("cmd.goto.templates"), help: t("cmd.goto.help"), runs: t("cmd.goto.runs"), pipeline: t("cmd.goto.pipeline"), launcher: t("cmd.goto.launcher"), models: t("cmd.goto.models"), obsidian: t("cmd.goto.obsidian"), agent: t("cmd.goto.agent"), settings: t("cmd.goto.settings") };
+    const labels = { create: t("cmd.goto.create"), gallery: t("cmd.goto.gallery"), editor: t("cmd.goto.editor"), canvas: t("nav.canvas"), templates: t("cmd.goto.templates"), docs: t("nav.docs"), help: t("cmd.goto.help"), runs: t("cmd.goto.runs"), pipeline: t("cmd.goto.pipeline"), launcher: t("cmd.goto.launcher"), models: t("cmd.goto.models"), obsidian: t("cmd.goto.obsidian"), agent: t("cmd.goto.agent"), settings: t("cmd.goto.settings") };
     for (const v of views) items.push({ label: labels[v], key: t("cmd.pages"), run: () => goto(v) });
     try {
       const r = await api("/api/workflows");
@@ -267,6 +268,7 @@ async function boot() {
     initTemplates();
     initHelp(); window.__step = "initTemplates";
     initRuns(); window.__step = "initRuns";
+    initDocs();
     initLauncher(); window.__step = "initLauncher";
     initModels(); window.__step = "initModels";
     initPipeline(); window.__step = "initPipeline";
