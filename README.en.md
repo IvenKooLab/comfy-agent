@@ -1,126 +1,121 @@
-<div align="center">
-
 # ComfyAgent
 
-**A local-first desktop studio for ComfyUI — pure-stdlib Python, vanilla JS, zero dependencies, one 10 MB exe**
+English | [简体中文](README.md)
 
 [![Release](https://img.shields.io/github/v/release/IvenKooLab/comfy-agent)](https://github.com/IvenKooLab/comfy-agent/releases)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows-blue)](#quick-start)
 [![comfy-agent](https://img.shields.io/badge/featured_in-awesome--alternative--uis--for--comfyui-8A2BE2?logo=githubsponsors&logoColor=white)](https://github.com/light-and-ray/awesome-alternative-uis-for-comfyui#-comfyagent)
 
-English | [简体中文](README.md)
+ComfyAgent is a Windows desktop app for ComfyUI. Write prompts, choose workflows, queue jobs and review outputs in one window. Generation runs on the ComfyUI server you select, on your computer or on a remote GPU.
 
-</div>
+[Download for Windows](https://github.com/IvenKooLab/comfy-agent/releases/latest/download/ComfyAgent-win64.zip) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/IvenKooLab/comfy-agent/issues)
 
-One native window that runs your local ComfyUI end to end: prompt-to-image/video creation, a gallery, a visual workflow editor, 600+ official templates, a model manager with resumable downloads, batch pipelines for episodic video, and an MCP server so external agents can drive it too.
-
-**Cloud GPU** · In Launcher, test and save a running ComfyUI endpoint over HTTPS or an SSH tunnel. Switch targets and models in Create. The target applies across the app. Selected inputs are uploaded. Download outputs from Runs and shut down the instance through your provider.
-
-## Highlights
-
-- 🖥️ **Real desktop app** — double-click the exe: native window + system tray. Closing the window minimizes it; single instance; no console box
-- 🔒 **Local-first** — generation runs on your GPU, data never leaves your machine
-- 🪶 **Zero dependencies** — pure Python standard library backend + vanilla JS frontend, ~10 MB installed
-- 🌐 **Bilingual** — full UI and built-in help in English & Chinese
-
-## Features
-
-- 🎨 **Create** — prompt-to-image (Flux, **MOSS-Image**, **FLUX 3 Klein** — the two open-source October releases, built in) and prompt-to-video (MiniMax H3, native audio); Chinese prompts are auto-enhanced into English (LLM-powered, dictionary fallback); 12 style presets, character lock strings, image & video modes
-- 🧩 **Infinite Canvas** (`0`) — a LibTV-style freeform board: text / image / video / audio / generation nodes on an endlessly pannable and zoomable canvas with drag, links, marquee select and tidy; gallery assets go straight onto the board and generation results land back on it automatically. Saved locally in `data/canvas.json`
-- 👤 **Characters** — lock strings, reference images and **character LoRA binding** (auto-injected into image workflows, strength adjustable); ControlNet plan notes per character
-- 🖼️ **Gallery** — live masonry, hover video preview, batch archive/delete, PNG parameter parsing, folder filters
-- 📚 **Templates** — 600+ official ComfyUI templates with real previews, one-click load into the editor; **new subgraph-based templates (e.g. SCAIL-2 character animation) are auto-flattened** and load like any other
-- 🔧 **Workflows** — SVG node editor (drag/link/snap/validation); built-in Flux + H3 workflows; import UI/API JSON or extract from PNG
-- 📋 **Runs** — queue, progress, ETA, one-click retry, GPU time ledger
-- 🎬 **Pipeline** — episodic script → shot list → batch queue → concat with BGM; shot-to-shot chaining (seamless long takes via last-frame continuation), priority queue, scene library, audio assets, subtitle burn-in, per-episode stats
-  - **Pre-flight gate** — first/last-frame anchoring (H3 FL2V, auto-selected per shot), seven-section prompt check, filmability lint, first/last frame size + SSIM checks; blockers stop the queue (force-submittable), plus an optional vision-model audit, a palette sheet with B&W value check, beat/BPM alignment from the original track, reference-to-video (9 images + 3 audio refs), 9:16 vertical short-drama output, SRT/edit-sheet export and a per-batch retrospective
-- ⬢ **Models** — preset suites (SCAIL-2, MiniMax H3, MOSS-Image, FLUX 3 Klein) with **one-click resumable downloads** and live progress; browse local model dirs by category with search; opening a template that needs missing models offers a one-jump download
-- 🚀 **Launcher** — start/stop/update ComfyUI, model inventory, custom nodes, environment diagnostics (torch/triton/sage), logs
-- 🗂️ **Knowledge** — Obsidian archiving, stats, graph view, full-text search
-- 🤖 **Assistant** — natural-language control with multi-step actions; deterministic local entity resolution (typo-tolerant) runs before the LLM, `@` binds a workflow / character / style by explicit ID, multi-step plans resume from a breakpoint, and gallery adoption signals are recorded for style/quality analytics
-- 🔌 **MCP Server** — expose ComfyAgent to any MCP host (see below)
-- 📖 **Built-in help** — 50+ searchable Q&A, bilingual
-- 📊 **Hardware bar** — GPU util/temp/VRAM/RAM/queue, 2s refresh
+[![Select a GPU in Create](docs/thumbs/screenshot-create.jpg)](docs/screenshot-create.png)
 
 ## Quick Start
 
-1. Grab `ComfyAgent-win64.zip` from the [latest release](https://github.com/IvenKooLab/comfy-agent/releases/latest) and unzip
-2. Double-click `ComfyAgent.exe` — a native window opens (30-second setup wizard on first run)
-3. Close to tray; right-click the tray icon to quit
+1. Extract the entire ZIP and run `ComfyAgent.exe`. The desktop app requires WebView2. The ZIP includes example workflows. Install ComfyUI, weights and custom nodes on the machine that will run the jobs.
+2. Open **Launcher**, select a target, test the connection and save it.
+3. In **Create**, choose image or video, a workflow and a model. Start with a workflow you have already tested on that machine.
+4. Check **Runs** for progress and download remote outputs. Gallery scans the configured local output folder.
 
-**Requirements:** a local ComfyUI (default `127.0.0.1:8188`); `ffmpeg` on PATH (video poster frames); WebView2 runtime.
+| Target | Connect | Stop |
+| --- | --- | --- |
+| Local | The default is `http://127.0.0.1:8188`. Set the ComfyUI directory and Python executable to start it from Launcher. | Stop the local service in Launcher. |
+| Cloud / remote GPU | Start ComfyUI on the server first. Use its HTTPS URL or a local SSH tunnel. | Shut down the instance in the provider console and check billing. |
 
-To develop against a source checkout: `python server.py --open` (browser mode), `python app.py` (desktop shell), `bash build_exe.sh` (build). See [CHANGELOG.md](CHANGELOG.md) for the design and iteration history.
+Switching targets affects the entire app. Finish current jobs and save results before switching. Closing the window or switching back to local leaves cloud billing active while the instance runs. Remote jobs send your workflow and selected inputs to that server.
+
+For a remote ComfyUI listening on `127.0.0.1:8188`, replace the SSH port, user and hostname below. Keep the terminal open and use `http://127.0.0.1:18188` in cloud mode.
+
+```bash
+ssh -N -L 127.0.0.1:18188:127.0.0.1:8188 -p 22 user@gpu.example.com
+```
+
+## Features
+
+- **Image and video generation** supports style presets, character descriptions, references and seeds. Resolution, duration, audio and memory requirements depend on the workflow and model.
+- **Optional prompt enhancement** uses your configured language model to rewrite Chinese descriptions in English. Without a key or if the model call fails, the app tries an online translation service. Disable Chinese-to-English translation in Create to skip that service.
+- **Workflows and models** can be explored through templates, JSON imports, embedded PNG workflows and the node editor. Model management handles local files. Install remote weights on the server and select available loader options in Create.
+- **Canvas and Gallery** organize assets, link generation nodes and archive local outputs to Obsidian. Video thumbnails and subtitle processing require FFmpeg on your local PATH.
+- **Production tools** split scripts into shots, queue batches, check prompts and export subtitles and edit lists.
 
 ## Screenshots
 
-Captured with `python tools/capture_shots.py` (headless Edge/Chrome, zero extra dependencies; the script spins up a temporary instance with demo data so your own `data/` is untouched).
+Select a thumbnail for the full image.
 
 **Setup Wizard**
 
-![](docs/thumbs/screenshot-wizard.jpg)
-
-**Create**
-
-![](docs/thumbs/screenshot-create.jpg)
+[![wizard](docs/thumbs/screenshot-wizard.jpg)](docs/screenshot-wizard.png)
 
 **Templates**
 
-![](docs/thumbs/screenshot-templates.jpg)
+[![templates](docs/thumbs/screenshot-templates.jpg)](docs/screenshot-templates.png)
 
 **Pipeline**
 
-![](docs/thumbs/screenshot-pipeline.jpg)
+[![pipeline](docs/thumbs/screenshot-pipeline.jpg)](docs/screenshot-pipeline.png)
 
 **Launcher**
 
-![](docs/thumbs/screenshot-launcher.jpg)
+[![launcher](docs/thumbs/screenshot-launcher-demo.jpg)](docs/screenshot-launcher-demo.png)
 
 **Models**
 
-![](docs/thumbs/screenshot-models.jpg)
+[![models](docs/thumbs/screenshot-models.jpg)](docs/screenshot-models.png)
 
 **Knowledge (Obsidian)**
 
-![](docs/thumbs/screenshot-obsidian.jpg)
+[![obsidian](docs/thumbs/screenshot-obsidian.jpg)](docs/screenshot-obsidian.png)
 
 **Assistant**
 
-![](docs/thumbs/screenshot-agent.jpg)
+[![agent](docs/thumbs/screenshot-agent.jpg)](docs/screenshot-agent.png)
 
 **Help**
 
-![](docs/thumbs/screenshot-help.jpg)
+[![help](docs/thumbs/screenshot-help.jpg)](docs/screenshot-help.png)
 
 **Settings**
 
-![](docs/thumbs/screenshot-settings.jpg)
+[![settings](docs/thumbs/screenshot-settings-demo.jpg)](docs/screenshot-settings-demo.png)
 
 **About**
 
-![](docs/thumbs/screenshot-about.jpg)
+[![about](docs/thumbs/screenshot-about.jpg)](docs/screenshot-about.png)
 
 ## MCP Server
 
-A built-in zero-dependency MCP server (stdio + JSON-RPC 2.0) exposes ComfyAgent to any MCP host (ZCode / Claude Desktop / Cursor, ...):
+Start ComfyAgent, then add this configuration to your MCP client. Replace the script path with your checkout location. The script requires Python.
 
-| Tool | What it does |
-|---|---|
-| `query_status` | ComfyUI online state, running/queued jobs, VRAM |
-| `submit_generation` | Submit image/video generation (auto prompt enhancement, count ≤ 4) |
-| `list_workflows` | Workflow library (draft/final tiers with real timings) |
-| `search_gallery` | Search local gallery outputs |
+`query_status` · `list_workflows` · `search_gallery` · `submit_generation`
 
 ```json
-"comfyagent": {
-  "command": "python",
-  "args": ["<repo>/mcp_server.py"],
-  "env": { "COMFYAGENT_URL": "http://127.0.0.1:8190" }
+{
+  "mcpServers": {
+    "comfyagent": {
+      "command": "python",
+      "args": [
+        "C:/path/to/comfy-agent/mcp_server.py"
+      ],
+      "env": {
+        "COMFYAGENT_URL": "http://127.0.0.1:8190"
+      }
+    }
+  }
 }
 ```
 
-(Requires ComfyAgent to be running.)
+## Development
+
+Use Python 3.13. Browser mode uses the standard library. Desktop mode also requires pywebview, pystray and Pillow.
+
+```bash
+python server.py --open
+python -m unittest discover
+python app.py
+```
 
 ## Credits
 

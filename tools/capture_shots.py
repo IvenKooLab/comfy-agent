@@ -115,9 +115,10 @@ def build_instance(tmp, output_dir=None):
         json.dump({"id": "yangyang", "name": "羊羊", "lock": "白衣少年，黑色长发束起，背负长剑",
                    "lora": "", "lora_strength": 0.8}, f, ensure_ascii=False, indent=2)
 
-    settings = {"port": PORT, "comfy_url": "http://127.0.0.1:8188", "output_dir": out_dir,
-                "vault_path": os.path.join(tmp, "vault"), "llm_provider": "zhipu",
-                "llm_model": "glm-4-flash", "client_id": "shots"}
+    settings = {"port": PORT, "comfy_url": "http://127.0.0.1:8188", "output_dir": output_dir or "outputs",
+                "vault_path": "DemoVault", "comfy_dir": "ComfyUI", "comfy_python": "python.exe",
+                "llm_provider": "custom", "llm_base_url": "https://api.example.com/v1",
+                "llm_model": "demo-model", "client_id": "shots"}
     with open(os.path.join(data, "settings.json"), "w", encoding="utf-8") as f:
         json.dump(settings, f, ensure_ascii=False, indent=2)
     return out_dir
@@ -212,6 +213,8 @@ def main():
         return 2
 
     tmp = tempfile.mkdtemp(prefix="comfyagent-shots-")
+    if args.output_dir and {"settings", "launcher"}.intersection(views):
+        ap.error("Use demo data for settings and launcher screenshots")
     out_dir = build_instance(tmp, args.output_dir)
     srv_log = open(os.path.join(tmp, "srv_boot.log"), "wb")
     srv = subprocess.Popen([sys.executable, "-u", "server.py"], cwd=tmp,
@@ -229,8 +232,9 @@ def main():
             return 1
         print("浏览器:", browser)
         for v in views:
-            png = os.path.join(ROOT, "docs", f"screenshot-{v}.png")
-            jpg = os.path.join(ROOT, "docs", "thumbs", f"screenshot-{v}.jpg")
+            name = v + "-demo" if v in ("settings", "launcher") else v
+            png = os.path.join(ROOT, "docs", f"screenshot-{name}.png")
+            jpg = os.path.join(ROOT, "docs", "thumbs", f"screenshot-{name}.jpg")
             if capture(browser, tmp, v, png):
                 thumb = to_thumb(png, jpg)
                 print(f"  {v:10s} png ✓{'  thumb ✓' if thumb else '  thumb ✗(缺 ffmpeg)'}")
