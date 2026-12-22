@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.11.0
+
+### 本机与云端 GPU
+
+🥟 冬至快乐！愿你吃上热乎的饺子，拍出心里的好故事。❄️
+
+- 创作页可切换本机或远程 ComfyUI，按目标机器的加载节点选择模型。工作流所需的其他权重和节点仍须在目标机器安装。
+- 启动器分别保存两个地址。先启动远程 ComfyUI，再测试 HTTPS 地址或 SSH 隧道地址，选择「保存并切换」。切换影响整个工作台，请在当前任务完成后操作。
+- 远程模式会上传所选参考素材。在任务记录中预览和下载结果。本地画廊不会自动同步，切回本机不会关闭云主机或停止计费。
+- 已通过真实远程 ComfyUI 验证图片上传、排队、保存和回传。未实测 H3 视频推理。
+
+### Local and cloud GPUs
+
+🥟 Happy Winter Solstice! Wishing you a warm bowl of dumplings and a chance to bring your favorite stories to life. ❄️
+
+Choose a ComfyUI endpoint in Create or Launcher. Test an HTTPS URL or SSH tunnel, then save and switch. The selection applies to the whole app. Install matching models and nodes on the target. Download remote outputs from Runs before switching back. Manage instance billing and shutdown with your cloud provider.
+
+Extract the entire Windows ZIP and run ComfyAgent.exe.
+
+
 ## v1.10.0（2026-12-16）— 无限画布（对标 LibTV「无限画布 · 自由编排」）+ H3-Image + 亮色主题
 
 > 参照 LibTV Desktop（liblibAI）的无限画布体验，用**零第三方依赖**的原生 DOM + SVG 在 ComfyAgent 内实现同类创作画布。生成、素材、文本都可以放在同一张可无限平移缩放的画布上自由编排。
