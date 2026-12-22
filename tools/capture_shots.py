@@ -27,7 +27,7 @@ import tempfile
 import time
 import urllib.request
 
-VIEWS = ["wizard", "create", "templates", "pipeline", "launcher", "docs", "models",
+VIEWS = ["wizard", "create", "canvas", "templates", "pipeline", "launcher", "docs", "models",
          "obsidian", "agent", "help", "settings", "about"]
 DEFAULT_SIZE = (1600, 1000)
 # 页面特例：向导只在没有 nowizard 参数的全新 localStorage 下出现，背景页用创作页；
@@ -97,9 +97,17 @@ def build_instance(tmp, output_dir=None):
     os.makedirs(out_dir, exist_ok=True)
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg and not output_dir:  # 没给真实出片目录时，用渐变占位图避免空态截图
-        for i in range(1, 7):
+        palettes = [
+            ("0x1b2430", "0x6f8fbf"),
+            ("0x2a1f3d", "0xd47a5a"),
+            ("0x162b2d", "0x4da89b"),
+            ("0x2e231f", "0xc89b54"),
+            ("0x1f2538", "0x7c6fd4"),
+            ("0x1e2c24", "0x6ea87f"),
+        ]
+        for i, (c0, c1) in enumerate(palettes, 1):
             subprocess.run([ffmpeg, "-v", "error", "-f", "lavfi",
-                            "-i", f"gradients=s=832x1216:c0=0x1b2430:c1=0x6f8fbf:duration=1",
+                            "-i", f"gradients=s=832x1216:c0={c0}:c1={c1}:duration=1",
                             "-frames:v", "1", os.path.join(out_dir, f"demo_{i:02d}.png")],
                            capture_output=True, timeout=60)
 
@@ -114,6 +122,32 @@ def build_instance(tmp, output_dir=None):
     with open(os.path.join(data, "characters", "yangyang.json"), "w", encoding="utf-8") as f:
         json.dump({"id": "yangyang", "name": "羊羊", "lock": "白衣少年，黑色长发束起，背负长剑",
                    "lora": "", "lora_strength": 0.8}, f, ensure_ascii=False, indent=2)
+    demo_canvas = {
+        "version": 1,
+        "view": {"x": 80, "y": 35, "k": 0.9},
+        "nodes": [
+            {"id": "n_txt", "type": "text", "x": 40, "y": 30, "w": 280, "title": "分镜提示词",
+             "text": "雪夜，路灯下的雪花缓慢飘落，白衣少年驻足回望，电影冷暖光对比。"},
+            {"id": "n_ref1", "type": "image", "x": 40, "y": 240, "w": 280, "title": "角色参考 · 羊羊",
+             "path": "demo_01.png"},
+            {"id": "n_ref2", "type": "image", "x": 40, "y": 560, "w": 280, "title": "场景参考 · 山门夜雪",
+             "path": "demo_02.png"},
+            {"id": "n_gen", "type": "gen", "x": 430, "y": 230, "w": 320, "title": "视频生成 · 云端 GPU",
+             "mode": "video", "target": "cloud", "count": 1, "status": "done",
+             "model": "minimax_h3_fl2va_pruned_fp8_scaled.safetensors",
+             "prompt": "缓慢推镜，雪花飘过前景，保持人物衣饰与光影一致。"},
+            {"id": "n_out", "type": "image", "x": 860, "y": 230, "w": 300, "title": "生成结果 · S01_output",
+             "path": "demo_03.png"},
+        ],
+        "edges": [
+            {"id": "e1", "source": "n_txt", "target": "n_gen"},
+            {"id": "e2", "source": "n_ref1", "target": "n_gen"},
+            {"id": "e3", "source": "n_ref2", "target": "n_gen"},
+            {"id": "e4", "source": "n_gen", "target": "n_out"},
+        ],
+    }
+    with open(os.path.join(data, "canvas.json"), "w", encoding="utf-8") as f:
+        json.dump(demo_canvas, f, ensure_ascii=False, indent=2)
 
     settings = {"port": PORT, "comfy_url": "http://127.0.0.1:8188", "output_dir": output_dir or "outputs",
                 "vault_path": "DemoVault", "comfy_dir": "ComfyUI", "comfy_python": "python.exe",

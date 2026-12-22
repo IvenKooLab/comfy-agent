@@ -78,6 +78,10 @@ Select a thumbnail for the full image.
 
 [![wizard](docs/thumbs/screenshot-wizard.jpg)](docs/screenshot-wizard.png)
 
+**Infinite Canvas**
+
+[![canvas](docs/thumbs/screenshot-canvas.jpg)](docs/screenshot-canvas.png)
+
 **Templates**
 
 [![templates](docs/thumbs/screenshot-templates.jpg)](docs/screenshot-templates.png)

@@ -714,7 +714,7 @@ def make_video_thumb(src, dst):
     try:
         r = subprocess.run([FFMPEG, "-v", "error", "-ss", "0.5", "-i", src,
                             "-frames:v", "1", "-vf", "scale=480:-2", "-q:v", "4", "-y", dst],
-                           capture_output=True, timeout=60, creationflags=0x08000000)
+                           capture_output=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return r.returncode == 0 and os.path.exists(dst)
     except Exception:
         return False
@@ -726,7 +726,7 @@ def make_image_thumb(src, dst):
     try:
         r = subprocess.run([FFMPEG, "-v", "error", "-i", src, "-vf", "scale='min(720,iw)':-2",
                             "-q:v", "4", "-y", dst],
-                           capture_output=True, timeout=60, creationflags=0x08000000)
+                           capture_output=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return r.returncode == 0 and os.path.exists(dst)
     except Exception:
         return False
@@ -1272,7 +1272,7 @@ def get_hardware():
             r = subprocess.run(
                 [_NVIDIA_SMI, "--query-gpu=name,utilization.gpu,temperature.gpu,memory.used,memory.total",
                  "--format=csv,noheader,nounits"],
-                capture_output=True, text=True, timeout=5, creationflags=0x08000000)
+                capture_output=True, text=True, timeout=5, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             line = r.stdout.strip().splitlines()[0]
             parts = [p.strip() for p in line.split(",")]
             if len(parts) >= 5:
@@ -2396,7 +2396,7 @@ def comfy_stop():
     """只杀监听 ComfyUI 端口的那个 PID（/T 连子进程），绝不波及其他进程。"""
     port = str(_comfy_port())
     r = subprocess.run(["netstat", "-ano", "-p", "tcp"], capture_output=True, text=True,
-                       timeout=15, creationflags=0x08000000)
+                       timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     pids = set()
     for line in r.stdout.splitlines():
         parts = line.split()
@@ -2405,7 +2405,7 @@ def comfy_stop():
     if not pids:
         return {"ok": False, "msg": "没找到监听该端口的进程（可能已经停止）"}
     for pid in pids:
-        subprocess.run(["taskkill", "/F", "/T", "/PID", pid], capture_output=True, creationflags=0x08000000)
+        subprocess.run(["taskkill", "/F", "/T", "/PID", pid], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     time.sleep(1.5)
     return {"ok": True, "msg": f"已停止 ComfyUI（PID {', '.join(sorted(pids))}）"}
 
@@ -2428,7 +2428,7 @@ def comfy_launch():
     logp = os.path.join(DATA_DIR, "comfy.log")
     lf = open(logp, "a", encoding="utf-8")
     proc = subprocess.Popen([exe, "main.py", *args], cwd=cdir, stdout=lf, stderr=subprocess.STDOUT,
-                            creationflags=0x08000000 | 0x200)  # CREATE_NO_WINDOW | NEW_PROCESS_GROUP
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))  # CREATE_NO_WINDOW | NEW_PROCESS_GROUP
     _comfy_proc["handle"] = proc
     return {"ok": True, "msg": f"ComfyUI 启动中（PID {proc.pid}）… 首次加载模型约 1-3 分钟，可到「启动器」页看日志"}
 
@@ -2488,7 +2488,7 @@ def launcher_info():
                     "print(json.dumps({'torch': torch.__version__, 'triton-windows': _v('triton-windows'), 'sageattention': _v('sageattention')}))\n"
                 )
                 r = subprocess.run([cpy, "-c", probe], capture_output=True, text=True, timeout=30,
-                                   encoding="utf-8", errors="replace", creationflags=0x08000000)
+                                   encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 if r.returncode == 0 and r.stdout.strip():
                     jlines = [l for l in r.stdout.strip().splitlines() if l.strip().startswith("{")]
                     d = json.loads(jlines[-1])
@@ -2518,7 +2518,7 @@ def comfy_git_info():
 
     def g(*a, timeout=30):
         return subprocess.run(["git", *a], cwd=cdir, capture_output=True, text=True,
-                              timeout=timeout, creationflags=0x08000000)
+                              timeout=timeout, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
     head = (g("rev-parse", "--short", "HEAD").stdout or "").strip()
     branch = (g("rev-parse", "--abbrev-ref", "HEAD").stdout or "").strip()
@@ -2541,7 +2541,7 @@ def comfy_check_remote():
 
     def g(*a, timeout=180):
         return subprocess.run(["git", *a], cwd=cdir, capture_output=True, text=True,
-                              timeout=timeout, creationflags=0x08000000)
+                              timeout=timeout, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
     ls = g("ls-remote", "origin", "HEAD", timeout=30)
     if ls.returncode != 0:
@@ -2566,7 +2566,7 @@ def comfy_do_update():
 
     def g(*a, timeout=240):
         return subprocess.run(["git", *a], cwd=cdir, capture_output=True, text=True,
-                              timeout=timeout, creationflags=0x08000000)
+                              timeout=timeout, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
     stashed = False
     if info.get("dirty_tracked", 0) > 0:
@@ -3014,7 +3014,7 @@ def _ffprobe_size(path):
         return None
     try:
         r = subprocess.run([FFMPEG, "-hide_banner", "-i", path], capture_output=True, text=True,
-                           timeout=30, encoding="utf-8", errors="replace", creationflags=0x08000000)
+                           timeout=30, encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         m = re.search(r"Video:.*?(\d{2,5})x(\d{2,5})", r.stderr or "")
         return (int(m.group(1)), int(m.group(2))) if m else None
     except Exception:
@@ -3029,7 +3029,7 @@ def _frame_ssim(a, b):
         r = subprocess.run([FFMPEG, "-hide_banner", "-i", a, "-i", b,
                             "-lavfi", "ssim", "-f", "null", "-"],
                            capture_output=True, text=True, timeout=60,
-                           encoding="utf-8", errors="replace", creationflags=0x08000000)
+                           encoding="utf-8", errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         m = re.findall(r"All:([0-9.]+)", (r.stderr or "") + (r.stdout or ""))
         return round(float(m[-1]), 4) if m else None
     except Exception:
@@ -3353,7 +3353,7 @@ def _decode_pcm(path, rate=8000):
     try:
         r = subprocess.run([FFMPEG, "-v", "error", "-i", path, "-ac", "1", "-ar", str(rate),
                             "-f", "s16le", "-"], capture_output=True, timeout=180,
-                            creationflags=0x08000000)
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return r.stdout if r.returncode == 0 and r.stdout else None
     except Exception:
         return None
@@ -4008,7 +4008,7 @@ def burn_subtitles(video_path, srt_path, out_path):
     r = subprocess.run([FFMPEG, "-v", "error", "-i", video_path,
                         "-vf", f"subtitles='{srt_esc}':force_style='FontSize=18,PrimaryColour=&H00FFFFFF,OutlineColour=&H80000000,BorderStyle=3,Outline=1'",
                         "-c:a", "copy", "-y", out_path],
-                       capture_output=True, text=True, timeout=600, creationflags=0x08000000)
+                       capture_output=True, text=True, timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return r.returncode == 0
 
 
@@ -4737,11 +4737,11 @@ class Handler(BaseHTTPRequestHandler):
                     f.write("file '" + p.replace("'", "'\\''") + "'\n")
             r = subprocess.run([FFMPEG, "-v", "error", "-f", "concat", "-safe", "0", "-i", lst,
                                 "-c", "copy", "-y", out], capture_output=True, text=True,
-                               timeout=300, creationflags=0x08000000)
+                               timeout=300, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             if r.returncode != 0 or not os.path.isfile(out):
                 r = subprocess.run([FFMPEG, "-v", "error", "-f", "concat", "-safe", "0", "-i", lst,
                                     "-c:v", "libx264", "-preset", "fast", "-c:a", "aac", "-y", out],
-                                   capture_output=True, text=True, timeout=600, creationflags=0x08000000)
+                                   capture_output=True, text=True, timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             os.remove(lst)
             # BGM 混音（可选）：背景音乐循环铺底后混合
             bgm = (body.get("bgm") or "").strip()
@@ -4751,7 +4751,7 @@ class Handler(BaseHTTPRequestHandler):
                 r2 = subprocess.run([FFMPEG, "-v", "error", "-i", out, "-stream_loop", "-1", "-i", bgm,
                                      "-filter_complex", f"[1:a]volume={bgm_vol}[b];[0:a][b]amix=inputs=2:duration=first[aout]",
                                      "-map", "0:v", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-y", final],
-                                    capture_output=True, text=True, timeout=600, creationflags=0x08000000)
+                                    capture_output=True, text=True, timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                 if r2.returncode == 0 and os.path.isfile(final):
                     os.remove(out)
                     os.replace(final, out)
@@ -4958,7 +4958,7 @@ class Handler(BaseHTTPRequestHandler):
                       r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
                       r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"):
                 if os.path.isfile(b):
-                    subprocess.Popen([b, url], creationflags=0x08000000)
+                    subprocess.Popen([b, url], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                     return self.send_json({"ok": True, "how": "browser"})
             return self.send_json({"ok": False, "error": "未找到可用浏览器，请设置系统默认浏览器后重试"}, 500)
 
@@ -5002,7 +5002,7 @@ class Handler(BaseHTTPRequestHandler):
             r = subprocess.run([FFMPEG, "-v", "error", "-i", video,
                                 "-vf", f"subtitles='{srt_esc}'",
                                 "-c:a", "copy", "-y", out],
-                               capture_output=True, text=True, timeout=600, creationflags=0x08000000)
+                               capture_output=True, text=True, timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             if r.returncode == 0 and os.path.isfile(out):
                 return self.send_json({"ok": True, "output": os.path.basename(out)})
             return self.send_json({"ok": False, "error": (r.stderr or "")[-200:]})

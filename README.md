@@ -78,6 +78,10 @@ ssh -N -L 127.0.0.1:18188:127.0.0.1:8188 -p 22 user@gpu.example.com
 
 [![wizard](docs/thumbs/screenshot-wizard.jpg)](docs/screenshot-wizard.png)
 
+**无限画布**
+
+[![canvas](docs/thumbs/screenshot-canvas.jpg)](docs/screenshot-canvas.png)
+
 **模板库**
 
 [![templates](docs/thumbs/screenshot-templates.jpg)](docs/screenshot-templates.png)
