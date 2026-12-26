@@ -614,15 +614,16 @@ def scan_gallery(force=False):
                 rel = os.path.relpath(full, root).replace("\\", "/")
                 it = {"path": rel, "name": fn, "kind": kind_of(ext), "ext": ext,
                       "size": st.st_size, "mtime": int(st.st_mtime)}
-                if ext == ".png":
-                    try:
-                        w, h = png_size(full)
-                        it["w"], it["h"] = w, h
-                    except Exception:
-                        pass
                 items.append(it)
     items.sort(key=lambda x: x["mtime"], reverse=True)
     items = items[:SETTINGS.get("gallery_cap", 2000)]
+    # 只打开展示范围内的 PNG，避免状态轮询时反复读取历史图片。
+    for it in items:
+        if it["ext"] == ".png":
+            try:
+                it["w"], it["h"] = png_size(os.path.join(root, it["path"]))
+            except (OSError, struct.error):
+                pass  # 扫描后文件被移走或尚未写完
     _gallery_cache["ts"] = time.time()
     _gallery_cache["items"] = items
     return items
@@ -3831,6 +3832,15 @@ class ModelDownloads:
             threading.Thread(target=self._run, args=(j,), daemon=True).start()
         return j
 
+    @staticmethod
+    def _content_length(response):
+        value = response.headers.get("Content-Length")
+        if value is None:
+            return 0  # 未声明长度
+        if not value.isdigit() or int(value) <= 0:
+            raise ValueError("模型文件长度无效")
+        return int(value)
+
     def _run(self, job):
         dest = os.path.join(models_root(), job["dir"], job["name"])
         part = dest + ".part"
@@ -3838,21 +3848,50 @@ class ModelDownloads:
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             done = os.path.getsize(part) if os.path.exists(part) else 0
             with urllib.request.urlopen(urllib.request.Request(job["url"], method="HEAD"), timeout=30) as r:
-                total = int(r.headers.get("Content-Length") or 0)
-            job["total"] = total
-            if total and done >= total:
-                os.replace(part, dest)
-                job["status"] = "done"; job["done"] = total
-                return
-            while done < (total or done + 1):
-                job["done"] = done
-                rq = urllib.request.Request(job["url"], headers={"Range": f"bytes={done}-"})
-                with urllib.request.urlopen(rq, timeout=120) as r, open(part, "ab") as f:
-                    while True:
-                        buf = r.read(512 * 1024)
-                        if not buf:
-                            break
-                        f.write(buf); done += len(buf); job["done"] = done
+                total = self._content_length(r)
+            job.update(done=done, total=total)
+            if total and done > total:
+                raise ValueError("本地 .part 超过模型总长度，请移除该临时文件后重试")
+            while not total or done < total:
+                headers = {"Range": f"bytes={done}-"} if done else {}
+                rq = urllib.request.Request(job["url"], headers=headers)
+                with urllib.request.urlopen(rq, timeout=120) as r:
+                    length = self._content_length(r)
+                    if r.status == 206:
+                        span = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+|\*)",
+                                            r.headers.get("Content-Range", ""), re.I)
+                        if not span:
+                            raise ValueError("缺少有效的 Content-Range")
+                        start, end = int(span[1]), int(span[2])
+                        size = total if span[3] == "*" else int(span[3])
+                        if start != done or not start <= end < size or (total and size != total):
+                            raise ValueError("续传区间或模型总长度不匹配")
+                        total, stop = size, end + 1
+                    elif r.status == 200:
+                        # 源站可能忽略 Range 并返回完整文件，不能追加到旧断点。
+                        done = 0
+                        total = stop = total or length
+                    else:
+                        raise ValueError(f"模型下载响应异常 HTTP {r.status}")
+                    if length and length != stop - done:
+                        raise ValueError("模型响应长度与预期不符")
+                    job.update(done=done, total=total)
+                    # 先读首块，空响应或连接失败时保留已有断点。
+                    buf = r.read(512 * 1024)
+                    if not buf:
+                        raise ValueError("模型下载返回空数据，请重试")
+                    with open(part, "ab" if done else "wb") as f:
+                        while buf:
+                            if stop and done + len(buf) > stop:
+                                raise ValueError("下载数据超过预期长度")
+                            f.write(buf)
+                            done += len(buf)
+                            job["done"] = done
+                            buf = r.read(512 * 1024)
+                    if stop and done != stop:
+                        raise ValueError("模型下载不完整，请重试")
+                    if not total:  # 完整 200 响应未声明长度，以 EOF 为准
+                        job["total"] = total = done
             os.replace(part, dest)
             job["status"] = "done"
         except Exception as e:
@@ -4004,7 +4043,7 @@ def induce_style_from_images(paths):
 
 def burn_subtitles(video_path, srt_path, out_path):
     """ffmpeg srt 字幕烧入。"""
-    srt_esc = srt_path.replace("\\", "/").replace(":", "\:").replace("'", "\'")
+    srt_esc = srt_path.replace("\\", "/").replace(":", r"\:").replace("'", "\'")
     r = subprocess.run([FFMPEG, "-v", "error", "-i", video_path,
                         "-vf", f"subtitles='{srt_esc}':force_style='FontSize=18,PrimaryColour=&H00FFFFFF,OutlineColour=&H80000000,BorderStyle=3,Outline=1'",
                         "-c:a", "copy", "-y", out_path],
@@ -4998,7 +5037,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": False, "error": "srt not found"})
             base_n = os.path.splitext(video)[0]
             out = base_n + "_sub.mp4"
-            srt_esc = srt.replace("\\", "/").replace(":", "\:").replace("'", "\'")
+            srt_esc = srt.replace("\\", "/").replace(":", r"\:").replace("'", "\'")
             r = subprocess.run([FFMPEG, "-v", "error", "-i", video,
                                 "-vf", f"subtitles='{srt_esc}'",
                                 "-c:a", "copy", "-y", out],
